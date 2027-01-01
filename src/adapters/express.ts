@@ -5,7 +5,7 @@ export interface ExpressRequestLike {
   path?: string
   url?: string
   headers: Record<string, string | string[] | undefined>
-  socket?: { encrypted?: boolean }
+  socket?: unknown
   body?: unknown
 }
 
@@ -38,7 +38,11 @@ function bindExpressHandler(handler: OpenAPIHandler): ExpressRouteHandler {
           method: req.method,
           path: rawPath,
           headers: req.headers,
-          encrypted: req.socket?.encrypted === true,
+          encrypted:
+            typeof req.socket === 'object'
+            && req.socket !== null
+            && 'encrypted' in req.socket
+            && req.socket.encrypted === true,
           body: req.body,
           raw: req
         },
