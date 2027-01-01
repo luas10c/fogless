@@ -60,7 +60,7 @@ export function FieldRow({
           : null}
       </label>
 
-      <div className="flex min-w-0 flex-1 items-center gap-3 pr-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3 self-stretch pr-4">
         {prefix
           ? (
               <span className="shrink-0 font-mono text-[13px] leading-none text-(--req-fg-secondary)">
