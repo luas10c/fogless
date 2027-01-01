@@ -4,7 +4,7 @@ export interface HyperinRequestLike {
   method?: string
   path?: string
   headers: Record<string, string | string[] | undefined>
-  socket?: { encrypted?: boolean }
+  socket?: unknown
   body?: unknown
   raw?: unknown
 }
@@ -36,7 +36,11 @@ function bindHyperinHandler(handler: OpenAPIHandler): HyperinRouteHandler {
         method: request.method,
         path: request.path || '/',
         headers: request.headers,
-        encrypted: request.socket?.encrypted === true,
+        encrypted:
+          typeof request.socket === 'object'
+          && request.socket !== null
+          && 'encrypted' in request.socket
+          && request.socket.encrypted === true,
         body: request.body,
         raw: request.raw ?? request
       },
