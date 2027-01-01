@@ -4,24 +4,24 @@ import { ReactComponent as EyeIcon } from '#/assets/eye.svg'
 import { ReactComponent as EyeSlashIcon } from '#/assets/eye-slash.svg'
 import { cn } from '#/lib/cn'
 
-interface PasswordFieldContextValue {
+interface SecretFieldContextValue {
   visible: boolean
   disabled: boolean
   inputId: string
   toggle: () => void
 }
 
-const PasswordFieldContext = createContext<PasswordFieldContextValue | null>(null)
+const SecretFieldContext = createContext<SecretFieldContextValue | null>(null)
 
-function usePasswordFieldContext(component: string): PasswordFieldContextValue {
-  const ctx = use(PasswordFieldContext)
+function useSecretFieldContext(component: string): SecretFieldContextValue {
+  const ctx = use(SecretFieldContext)
   if (!ctx) {
-    throw new Error(`<${component}> must be used inside <PasswordField.Root>`)
+    throw new Error(`<${component}> must be used inside <SecretField.Root>`)
   }
   return ctx
 }
 
-export interface PasswordFieldRootProps {
+export interface SecretFieldRootProps {
   id?: string
   visible?: boolean
   defaultVisible?: boolean
@@ -31,7 +31,7 @@ export interface PasswordFieldRootProps {
   children: ReactNode
 }
 
-export function PasswordFieldRoot({
+export function SecretFieldRoot({
   id,
   visible: controlledVisible,
   defaultVisible = false,
@@ -39,7 +39,7 @@ export function PasswordFieldRoot({
   disabled = false,
   className,
   children
-}: PasswordFieldRootProps) {
+}: SecretFieldRootProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
   const [uncontrolledVisible, setUncontrolledVisible] = useState(defaultVisible)
@@ -57,7 +57,7 @@ export function PasswordFieldRoot({
   }
 
   return (
-    <PasswordFieldContext value={{ visible, disabled, inputId, toggle }}>
+    <SecretFieldContext value={{ visible, disabled, inputId, toggle }}>
       <div
         data-visible={visible ? 'true' : 'false'}
         className={cn(
@@ -68,23 +68,23 @@ export function PasswordFieldRoot({
       >
         {children}
       </div>
-    </PasswordFieldContext>
+    </SecretFieldContext>
   )
 }
 
-export interface PasswordFieldInputProps
+export interface SecretFieldInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   ref?: Ref<HTMLInputElement>
 }
 
-export function PasswordFieldInput({
+export function SecretFieldInput({
   id,
   disabled,
   className,
   ref,
   ...props
-}: PasswordFieldInputProps) {
-  const ctx = usePasswordFieldContext('PasswordField.Input')
+}: SecretFieldInputProps) {
+  const ctx = useSecretFieldContext('SecretField.Input')
   const isDisabled = disabled ?? ctx.disabled
 
   return (
@@ -102,20 +102,20 @@ export function PasswordFieldInput({
   )
 }
 
-export interface PasswordFieldToggleProps {
+export interface SecretFieldToggleProps {
   showLabel?: string
   hideLabel?: string
   className?: string
   ref?: Ref<HTMLButtonElement>
 }
 
-export function PasswordFieldToggle({
-  showLabel = 'Show password',
-  hideLabel = 'Hide password',
+export function SecretFieldToggle({
+  showLabel = 'Show value',
+  hideLabel = 'Hide value',
   className,
   ref
-}: PasswordFieldToggleProps) {
-  const { visible, disabled, toggle } = usePasswordFieldContext('PasswordField.Toggle')
+}: SecretFieldToggleProps) {
+  const { visible, disabled, toggle } = useSecretFieldContext('SecretField.Toggle')
 
   return (
     <motion.button
@@ -165,8 +165,8 @@ export function PasswordFieldToggle({
   )
 }
 
-export const PasswordField = {
-  Root: PasswordFieldRoot,
-  Input: PasswordFieldInput,
-  Toggle: PasswordFieldToggle
+export const SecretField = {
+  Root: SecretFieldRoot,
+  Input: SecretFieldInput,
+  Toggle: SecretFieldToggle
 }

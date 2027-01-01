@@ -17,7 +17,7 @@ import { VariableInput } from '../playground/VariablePills'
 import { Button } from '../primitives/Button'
 import { Checkbox } from '../primitives/Checkbox'
 import { Input } from '../primitives/Input'
-import { PasswordField } from '../primitives/PasswordField'
+import { SecretField } from '../primitives/SecretField'
 
 type OAuthFlowKind = 'authorizationCode' | 'clientCredentials' | 'implicit' | 'deviceAuthorization' | 'password'
 
@@ -302,18 +302,18 @@ export function OAuth2SchemePanel({
                                 >
                                   Client Secret (optional)
                                 </label>
-                                <PasswordField.Root id={`oauth-secret-ext-${scheme.name}`}>
-                                  <PasswordField.Input
+                                <SecretField.Root id={`oauth-secret-ext-${scheme.name}`}>
+                                  <SecretField.Input
                                     value={cred.clientSecret ?? ''}
                                     placeholder="client_secret"
                                     onChange={(e) =>
                                       setCredentials(apiId, scheme.name, { clientSecret: e.target.value }, scope)}
                                   />
-                                  <PasswordField.Toggle
+                                  <SecretField.Toggle
                                     showLabel="Show client secret"
                                     hideLabel="Hide client secret"
                                   />
-                                </PasswordField.Root>
+                                </SecretField.Root>
                               </div>
                             )
                           : null}
@@ -343,17 +343,17 @@ export function OAuth2SchemePanel({
                                 >
                                   Password
                                 </label>
-                                <PasswordField.Root id={`oauth-pass-${scheme.name}`}>
-                                  <PasswordField.Input
+                                <SecretField.Root id={`oauth-pass-${scheme.name}`}>
+                                  <SecretField.Input
                                     value={password}
                                     placeholder="password"
                                     onChange={(e) => setPassword(e.target.value)}
                                   />
-                                  <PasswordField.Toggle
+                                  <SecretField.Toggle
                                     showLabel="Show password"
                                     hideLabel="Hide password"
                                   />
-                                </PasswordField.Root>
+                                </SecretField.Root>
                               </div>
                             </div>
                           )
@@ -434,18 +434,18 @@ export function OAuth2SchemePanel({
                                     ? 'Client Secret (optional)'
                                     : 'Client Secret'}
                                 </label>
-                                <PasswordField.Root id={`oauth-secret-${scheme.name}`}>
-                                  <PasswordField.Input
+                                <SecretField.Root id={`oauth-secret-${scheme.name}`}>
+                                  <SecretField.Input
                                     value={cred.clientSecret ?? ''}
                                     placeholder="client_secret"
                                     onChange={(e) =>
                                       setCredentials(apiId, scheme.name, { clientSecret: e.target.value }, scope)}
                                   />
-                                  <PasswordField.Toggle
+                                  <SecretField.Toggle
                                     showLabel="Show client secret"
                                     hideLabel="Hide client secret"
                                   />
-                                </PasswordField.Root>
+                                </SecretField.Root>
                               </div>
                             )
                           : null}

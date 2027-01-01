@@ -12,7 +12,7 @@ import { Button } from '../primitives/Button'
 import { Dialog } from '../primitives/Dialog'
 import { Input } from '../primitives/Input'
 import { Markdown } from '../primitives/Markdown'
-import { PasswordField } from '../primitives/PasswordField'
+import { SecretField } from '../primitives/SecretField'
 import { Scrollable } from '../primitives/Scrollable'
 import { Switch } from '../primitives/Switch'
 import { Select } from '../Select'
@@ -369,15 +369,15 @@ export function AuthorizeDialog({
                                           >
                                             Password
                                           </label>
-                                          <PasswordField.Root id={`auth-basic-pass-${scheme.name}`}>
-                                            <PasswordField.Input
+                                          <SecretField.Root id={`auth-basic-pass-${scheme.name}`}>
+                                            <SecretField.Input
                                               value={cred.basicPassword ?? ''}
                                               placeholder="Password"
                                               onChange={(e) =>
                                                 setCredentials(api.id, scheme.name, { basicPassword: e.target.value }, scope)}
                                             />
-                                            <PasswordField.Toggle />
-                                          </PasswordField.Root>
+                                            <SecretField.Toggle showLabel="Show password" hideLabel="Hide password" />
+                                          </SecretField.Root>
                                         </div>
                                       </div>
                                     )
