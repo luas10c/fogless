@@ -1,5 +1,5 @@
 import { useDebouncedCallback } from '@tanstack/react-pacer'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { useEnvironments, type ResponseExtractionRule } from '#/contexts/environments'
@@ -46,7 +46,10 @@ export function useResponseAutoExtract(
   const lastResponseRef = useRef<PlaygroundResponse | null>(null)
   const [extractNotice, setExtractNotice] = useState<{ text: string, error?: boolean } | null>(null)
 
-  const rules = (operationId ? extractionRules.filter((r) => r.operationId === operationId) : [])
+  const rules = useMemo(
+    () => (operationId ? extractionRules.filter((r) => r.operationId === operationId) : []),
+    [operationId, extractionRules]
+  )
 
   useEffect(() => {
     if (!operationId || !liveResponse || liveResponse === lastResponseRef.current) return
