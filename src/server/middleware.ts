@@ -177,7 +177,7 @@ function warnRemovedPreset(preset: string | undefined): void {
   if (preset !== undefined && !presetWarningEmitted) {
     presetWarningEmitted = true
     console.warn(
-      `[openapi-ui] The "preset" option ("${preset}") has been removed. Only "light", "dark", and "system" themes are supported.`
+      `[unfog] The "preset" option ("${preset}") has been removed. Only "light", "dark", and "system" themes are supported.`
     )
   }
 }
@@ -331,7 +331,7 @@ export function createOpenAPIHandler(
             : {})
         })
       } catch (err) {
-        console.error('[openapi-ui] Feedback handler failed:', err)
+        console.error('[unfog] Feedback handler failed:', err)
         sendJson(response, 500, { error: 'Failed to submit feedback' })
       }
       return
