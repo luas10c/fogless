@@ -2,7 +2,7 @@ import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys'
 import { RouterProvider, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { AuthProvider, useAuth } from './contexts/auth'
 import { EnvironmentsProvider, type RequestHistoryEntry } from './contexts/environments'
@@ -42,19 +42,15 @@ import type {
 const LOCALE_STORAGE_KEY = 'locale'
 
 export function App({ config }: { config: SerializedAppConfig }) {
-  const router = useMemo(
-    () =>
-      createOpenApiRouter(config, () => (
-        <NuqsAdapter>
-          <AuthProvider>
-            <EnvironmentsProvider>
-              <AppInner config={config} />
-            </EnvironmentsProvider>
-          </AuthProvider>
-        </NuqsAdapter>
-      )),
-    [config]
-  )
+  const router = createOpenApiRouter(config, () => (
+    <NuqsAdapter>
+      <AuthProvider>
+        <EnvironmentsProvider>
+          <AppInner config={config} />
+        </EnvironmentsProvider>
+      </AuthProvider>
+    </NuqsAdapter>
+  ))
 
   return <RouterProvider router={router} />
 }
@@ -86,7 +82,7 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
     }
     return config.initialLocale
   })
-  const i18n = useMemo(() => createI18nInstance(locale), [locale])
+  const i18n = createI18nInstance(locale)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -124,30 +120,27 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
   const cleanBase = config.basePath.replace(/\/+$/, '') || '/'
   const urlPrefix = cleanBase === '/' ? '' : cleanBase
 
-  const handleNavigate = useCallback(
-    (slug: string | null) => {
-      setMobileMenuOpen(false)
-      setPlaygroundOpen(false)
-      if (slug) {
-        void navigate({
-          to: '/$',
-          params: { _splat: slug.replace(/^\/+/, '') },
-          search: (prev: OpenApiSearch) => prev
-        })
-      } else {
-        void navigate({
-          to: '/',
-          search: (prev: OpenApiSearch) => prev
-        })
-      }
-      const viewport = document.querySelector('[data-main-scroll] [data-overlayscrollbars-viewport]')
-      if (viewport) viewport.scrollTop = 0
-      window.scrollTo(0, 0)
-    },
-    [navigate]
-  )
+  const handleNavigate = (slug: string | null) => {
+    setMobileMenuOpen(false)
+    setPlaygroundOpen(false)
+    if (slug) {
+      void navigate({
+        to: '/$',
+        params: { _splat: slug.replace(/^\/+/, '') },
+        search: (prev: OpenApiSearch) => prev
+      })
+    } else {
+      void navigate({
+        to: '/',
+        search: (prev: OpenApiSearch) => prev
+      })
+    }
+    const viewport = document.querySelector('[data-main-scroll] [data-overlayscrollbars-viewport]')
+    if (viewport) viewport.scrollTop = 0
+    window.scrollTo(0, 0)
+  }
 
-  const handleCloseSearch = useCallback(() => {
+  const handleCloseSearch = () => {
     setSearchOpen(false)
     if (searchFocusTimerRef.current !== null) {
       window.clearTimeout(searchFocusTimerRef.current)
@@ -156,9 +149,9 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
       searchFocusTimerRef.current = null
       searchTriggerRef.current?.focus()
     }, 0)
-  }, [])
+  }
 
-  const handleLocaleChange = useCallback((next: LocaleCode) => {
+  const handleLocaleChange = (next: LocaleCode) => {
     setLocale(next)
     void i18n.changeLanguage(next)
     try {
@@ -166,18 +159,15 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
     } catch {
       return
     }
-  }, [i18n])
+  }
 
-  const handleSelectApi = useCallback(
-    (apiId: string) => {
-      setPlaygroundOpen(false)
-      void navigate({
-        to: '/',
-        search: (prev: OpenApiSearch) => ({ ...prev, api: apiId })
-      })
-    },
-    [navigate]
-  )
+  const handleSelectApi = (apiId: string) => {
+    setPlaygroundOpen(false)
+    void navigate({
+      to: '/',
+      search: (prev: OpenApiSearch) => ({ ...prev, api: apiId })
+    })
+  }
 
   const noModalOpen = !searchOpen && !settingsOpen && !shortcutsOpen && !playgroundOpen
 
@@ -235,15 +225,12 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
 
   const authorizedCount = countConfigured(activeApi.id, activeApi.securitySchemes)
 
-  const handleSelectModel = useCallback(
-    (modelName: string) => {
-      const target = activeApi.models?.find((m) => m.name === modelName)
-      if (target) {
-        handleNavigate(target.slug)
-      }
-    },
-    [activeApi.models, handleNavigate]
-  )
+  const handleSelectModel = (modelName: string) => {
+    const target = activeApi.models?.find((m) => m.name === modelName)
+    if (target) {
+      handleNavigate(target.slug)
+    }
+  }
 
   const sidebar = (
     <Sidebar

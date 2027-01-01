@@ -10,7 +10,7 @@ import {
   Position,
   ReactFlow
 } from '@xyflow/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useEnvironments } from '#/contexts/environments'
 import {
   type ApiGraphData,
@@ -153,11 +153,11 @@ export function ApiGraphDialog({
   const [layout, setLayout] = useState<{ nodes: StyledNode[], edges: Edge[] }>({ nodes: [], edges: [] })
   const [loading, setLoading] = useState(false)
 
-  const graphData = useMemo(() => {
+  const graphData = (() => {
     if (mode === 'models') return buildModelGraph(api)
     if (mode === 'flows') return buildFlowGraph(api, extractionRules)
     return buildEventsGraph(api)
-  }, [api, extractionRules, mode])
+  })()
 
   useEffect(() => {
     if (!open) return

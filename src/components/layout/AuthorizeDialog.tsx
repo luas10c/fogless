@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { ReactComponent as LockKeyIcon } from '#/assets/lock-key.svg'
 import { ReactComponent as TrashIcon } from '#/assets/trash.svg'
@@ -77,19 +77,16 @@ export function AuthorizeDialog({
   } = useAuth()
   const [scope, setScope] = useState(GLOBAL_SCOPE)
 
-  const requiredSet = useMemo(
-    () => new Set(requiredSchemeNames ?? []),
-    [requiredSchemeNames]
-  )
+  const requiredSet = new Set(requiredSchemeNames ?? [])
 
-  const sortedSchemes = useMemo(() => {
+  const sortedSchemes = (() => {
     if (requiredSet.size === 0) return api.securitySchemes
     return [...api.securitySchemes].sort((a, b) => {
       const aReq = requiredSet.has(a.name) ? 0 : 1
       const bReq = requiredSet.has(b.name) ? 0 : 1
       return aReq - bReq
     })
-  }, [api.securitySchemes, requiredSet])
+  })()
 
   const [selectedSchemeName, setSelectedSchemeName] = useState<string>(
     () => sortedSchemes[0]?.name ?? ''
@@ -98,16 +95,13 @@ export function AuthorizeDialog({
   const activeScheme = sortedSchemes.find((s) => s.name === selectedSchemeName)
     ?? sortedSchemes[0]
 
-  const serverOptions = useMemo(
-    () => [
-      { value: GLOBAL_SCOPE, label: 'All servers (global)' },
-      ...api.servers.map((s) => {
-        const url = resolveServerUrl(s)
-        return { value: url, label: url }
-      })
-    ],
-    [api.servers]
-  )
+  const serverOptions = [
+    { value: GLOBAL_SCOPE, label: 'All servers (global)' },
+    ...api.servers.map((s) => {
+      const url = resolveServerUrl(s)
+      return { value: url, label: url }
+    })
+  ]
 
   const configuredCount = countConfigured(api.id, api.securitySchemes, scope)
   const hasMultipleSchemes = sortedSchemes.length > 1

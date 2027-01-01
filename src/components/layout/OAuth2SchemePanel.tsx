@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { ReactComponent as WarningCircleIcon } from '#/assets/warning-circle.svg'
 import { useAuth } from '#/contexts/auth'
@@ -59,7 +59,7 @@ export function OAuth2SchemePanel({
   const { getCredentials, setCredentials } = useAuth()
   const cred = getCredentials(apiId, scheme.name, scope)
 
-  const availableFlows = useMemo<OAuthFlowKind[]>(() => {
+  const availableFlows = (() => {
     const list: OAuthFlowKind[] = []
     if (scheme.flows?.authorizationCode) list.push('authorizationCode')
     if (scheme.flows?.clientCredentials) list.push('clientCredentials')
@@ -67,7 +67,7 @@ export function OAuth2SchemePanel({
     if (scheme.flows?.password) list.push('password')
     if (scheme.flows?.deviceAuthorization) list.push('deviceAuthorization')
     return list
-  }, [scheme.flows])
+  })()
 
   const [activeFlow, setActiveFlow] = useState<OAuthFlowKind>(
     availableFlows[0] ?? 'authorizationCode'

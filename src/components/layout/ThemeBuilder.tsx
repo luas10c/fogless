@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { ReactComponent as CopyIcon } from '#/assets/copy.svg'
 import { ReactComponent as DownloadSimpleIcon } from '#/assets/download-simple.svg'
@@ -125,7 +125,7 @@ export function ThemeBuilder({ open, onClose }: ThemeBuilderProps) {
     }
   }, [])
 
-  const cssOutput = useMemo(() => buildCssOutput(config), [config])
+  const cssOutput = buildCssOutput(config)
 
   // Apply live preview CSS into <head> and persist draft
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { useDebouncedCallback } from '@tanstack/react-pacer'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { normalizeVarName, useEnvironments, type ResponseExtractionRule } from '#/contexts/environments'
 import { collectSchemaJsonPaths, extractCookieName } from '#/lib/json-path'
@@ -37,12 +37,9 @@ function ChainRuleRow({
     setPathDraft(rule.path)
   }, [rule.path])
 
-  const selectedOp = useMemo(
-    () => operations.find((op) => op.id === rule.operationId) ?? operations[0],
-    [operations, rule.operationId]
-  )
+  const selectedOp = operations.find((op) => op.id === rule.operationId) ?? operations[0]
 
-  const bodySuggestions = useMemo(() => {
+  const bodySuggestions = (() => {
     if (!selectedOp) return []
     const out = new Set<string>()
     for (const res of selectedOp.responses) {
@@ -53,9 +50,9 @@ function ChainRuleRow({
       }
     }
     return Array.from(out)
-  }, [selectedOp])
+  })()
 
-  const headerSuggestions = useMemo(() => {
+  const headerSuggestions = (() => {
     if (!selectedOp) return []
     const out = new Set<string>()
     for (const res of selectedOp.responses) {
@@ -66,9 +63,9 @@ function ChainRuleRow({
       for (const [k] of entry.responseHeaders ?? []) out.add(k)
     }
     return Array.from(out)
-  }, [selectedOp, history])
+  })()
 
-  const cookieSuggestions = useMemo(() => {
+  const cookieSuggestions = (() => {
     if (!selectedOp) return []
     const out = new Set<string>()
     // 1. Spec response.headers['Set-Cookie'] example / schema.example
@@ -100,18 +97,18 @@ function ChainRuleRow({
       }
     }
     return Array.from(out)
-  }, [selectedOp, history])
+  })()
 
   const allSuggestions = rule.source === 'header'
     ? headerSuggestions
     : rule.source === 'cookie'
       ? cookieSuggestions
       : bodySuggestions
-  const filteredSuggestions = useMemo(() => {
+  const filteredSuggestions = (() => {
     const q = pathDraft.trim().toLowerCase()
     if (!q) return allSuggestions
     return allSuggestions.filter((item) => item.toLowerCase().includes(q))
-  }, [allSuggestions, pathDraft])
+  })()
 
   const syncDropdownRect = () => {
     const el = pathInputRef.current

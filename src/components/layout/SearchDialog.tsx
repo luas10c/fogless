@@ -1,12 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState
-} from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReactComponent as ArrowDownIcon } from '#/assets/arrow-down.svg'
 import { ReactComponent as ArrowElbowDownLeftIcon } from '#/assets/arrow-elbow-down-left.svg'
@@ -80,7 +73,7 @@ export function SearchDialog({
     }
   }, [])
 
-  const categories = useMemo<FilterOption[]>(() => {
+  const categories: FilterOption[] = (() => {
     const scoped = index.filter((item) => item.apiId === activeApiId)
     const uniqueTags = Array.from(new Set(scoped.map((item) => item.tag).filter(Boolean)))
     return [
@@ -91,20 +84,17 @@ export function SearchDialog({
         description: `Only results about ${tag}`
       }))
     ]
-  }, [index, activeApiId])
+  })()
 
   const activeCategory = categories.find((c) => c.value === category) ?? categories[0]
 
-  const results = useMemo(
-    () => filterSearchIndex(index, query, activeApiId, category),
-    [index, query, activeApiId, category]
-  )
+  const results = filterSearchIndex(index, query, activeApiId, category)
 
   const activeOptionId = results[activeIdx]
     ? `${optionIdPrefix}-${activeIdx}`
     : undefined
 
-  const markKeyboardNav = useCallback(() => {
+  const markKeyboardNav = () => {
     isKeyboardNavRef.current = true
     if (keyboardNavTimerRef.current !== null) {
       window.clearTimeout(keyboardNavTimerRef.current)
@@ -113,7 +103,7 @@ export function SearchDialog({
       isKeyboardNavRef.current = false
       keyboardNavTimerRef.current = null
     }, 150)
-  }, [])
+  }
 
   useEffect(() => {
     if (!open) return
@@ -143,27 +133,24 @@ export function SearchDialog({
     optionRefs.current[activeIdx]?.scrollIntoView({ block: 'nearest' })
   }, [activeIdx, open, results.length])
 
-  const selectCategory = useCallback((value: string) => {
+  const selectCategory = (value: string) => {
     setCategory(value)
     setFilterOpen(false)
     setActiveIdx(0)
     window.requestAnimationFrame(() => {
       inputRef.current?.focus()
     })
-  }, [])
+  }
 
-  const openDocument = useCallback(
-    (doc: SearchDocument, newTab: boolean) => {
-      if (newTab) {
-        const href = `${cleanPrefix}/${doc.slug}`
-        window.open(href, '_blank', 'noopener,noreferrer')
-        return
-      }
-      onSelect(doc.slug)
-      onClose()
-    },
-    [cleanPrefix, onClose, onSelect]
-  )
+  const openDocument = (doc: SearchDocument, newTab: boolean) => {
+    if (newTab) {
+      const href = `${cleanPrefix}/${doc.slug}`
+      window.open(href, '_blank', 'noopener,noreferrer')
+      return
+    }
+    onSelect(doc.slug)
+    onClose()
+  }
 
   useEffect(() => {
     if (!open) return
