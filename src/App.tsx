@@ -5,12 +5,17 @@ import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { AuthProvider, useAuth } from './contexts/auth'
+import { DialogsProvider, useDialogs } from './contexts/dialogs'
 import { EnvironmentsProvider, type RequestHistoryEntry } from './contexts/environments'
 import { SettingsProvider } from './contexts/settings'
 import { ThemeProvider } from './contexts/theme'
 import { createI18nInstance, getMessages, isLocaleCode } from './i18n'
 import { createOpenApiRouter, type OpenApiSearch } from './router'
 import { AppShell } from './components/layout/AppShell'
+import { AuthorizeDialog } from './components/layout/AuthorizeDialog'
+import { ChainsDialog } from './components/layout/ChainsDialog'
+import { EnvironmentsDialog } from './components/layout/EnvironmentsDialog'
+import { HistoryDialog } from './components/layout/HistoryDialog'
 import { OverviewPage } from './components/layout/OverviewPage'
 import { SearchDialog } from './components/layout/SearchDialog'
 import { SettingsDialog } from './components/layout/SettingsDialog'
@@ -19,21 +24,12 @@ import { Sidebar } from './components/layout/Sidebar'
 import { TopBar } from './components/layout/TopBar'
 import { ModelPage } from './components/operation/ModelPage'
 import { OperationPage } from './components/operation/OperationPage'
+import { Playground } from './components/playground/Playground'
 
 const ApiGraphDialog = lazy(() =>
   import('./components/layout/ApiGraphDialog').then((m) => ({ default: m.ApiGraphDialog })))
-const AuthorizeDialog = lazy(() =>
-  import('./components/layout/AuthorizeDialog').then((m) => ({ default: m.AuthorizeDialog })))
-const ChainsDialog = lazy(() =>
-  import('./components/layout/ChainsDialog').then((m) => ({ default: m.ChainsDialog })))
-const EnvironmentsDialog = lazy(() =>
-  import('./components/layout/EnvironmentsDialog').then((m) => ({ default: m.EnvironmentsDialog })))
-const HistoryDialog = lazy(() =>
-  import('./components/layout/HistoryDialog').then((m) => ({ default: m.HistoryDialog })))
 const ThemeBuilder = lazy(() =>
   import('./components/layout/ThemeBuilder').then((m) => ({ default: m.ThemeBuilder })))
-const Playground = lazy(() =>
-  import('./components/playground/Playground').then((m) => ({ default: m.Playground })))
 import type {
   LocaleCode,
   SerializedAppConfig
@@ -46,7 +42,9 @@ export function App({ config }: { config: SerializedAppConfig }) {
     <NuqsAdapter>
       <AuthProvider>
         <EnvironmentsProvider>
-          <AppInner config={config} />
+          <DialogsProvider>
+            <AppInner config={config} />
+          </DialogsProvider>
         </EnvironmentsProvider>
       </AuthProvider>
     </NuqsAdapter>
@@ -57,15 +55,10 @@ export function App({ config }: { config: SerializedAppConfig }) {
 
 function AppInner({ config }: { config: SerializedAppConfig }) {
   const { countConfigured } = useAuth()
-  const [authorizeOpen, setAuthorizeOpen] = useState(false)
-  const [graphOpen, setGraphOpen] = useState(false)
-  const [environmentsOpen, setEnvironmentsOpen] = useState(false)
-  const [chainsOpen, setChainsOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const dialogs = useDialogs()
   const navigate = useNavigate()
   const params = useParams({ strict: false }) as { _splat?: string }
   const search = useSearch({ strict: false }) as OpenApiSearch
-  const [themeBuilderOpen, setThemeBuilderOpen] = useState(false)
   const activeApiId = search.api && config.apis.some((api) => api.id === search.api)
     ? search.api
     : config.initialApiId
@@ -85,10 +78,6 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
   const i18n = createI18nInstance(locale)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [playgroundOpen, setPlaygroundOpen] = useState(false)
   const searchTriggerRef = useRef<HTMLButtonElement>(null)
   const searchFocusTimerRef = useRef<number | null>(null)
 
@@ -122,7 +111,7 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
 
   const handleNavigate = (slug: string | null) => {
     setMobileMenuOpen(false)
-    setPlaygroundOpen(false)
+    dialogs.close('playground')
     if (slug) {
       void navigate({
         to: '/$',
@@ -141,7 +130,7 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
   }
 
   const handleCloseSearch = () => {
-    setSearchOpen(false)
+    dialogs.close('search')
     if (searchFocusTimerRef.current !== null) {
       window.clearTimeout(searchFocusTimerRef.current)
     }
@@ -162,19 +151,22 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
   }
 
   const handleSelectApi = (apiId: string) => {
-    setPlaygroundOpen(false)
+    dialogs.close('playground')
     void navigate({
       to: '/',
       search: (prev: OpenApiSearch) => ({ ...prev, api: apiId })
     })
   }
 
-  const noModalOpen = !searchOpen && !settingsOpen && !shortcutsOpen && !playgroundOpen
+  const noModalOpen = !dialogs.isOpen('search')
+    && !dialogs.isOpen('settings')
+    && !dialogs.isOpen('shortcuts')
+    && !dialogs.isOpen('playground')
 
   useHotkeys([
     {
       hotkey: 'Mod+K',
-      callback: () => setSearchOpen(true),
+      callback: () => dialogs.open('search'),
       options: { ignoreInputs: false, preventDefault: true }
     },
     {
@@ -184,17 +176,17 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
     },
     {
       hotkey: 'Mod+,',
-      callback: () => setSettingsOpen(true),
+      callback: () => dialogs.open('settings'),
       options: { ignoreInputs: true, preventDefault: true }
     },
     {
       hotkey: '?',
-      callback: () => setShortcutsOpen((v) => !v),
-      options: { enabled: !playgroundOpen, ignoreInputs: true, preventDefault: true }
+      callback: () => dialogs.toggle('shortcuts'),
+      options: { enabled: !dialogs.isOpen('playground'), ignoreInputs: true, preventDefault: true }
     },
     {
       hotkey: 'T',
-      callback: () => setPlaygroundOpen(true),
+      callback: () => dialogs.open('playground'),
       options: {
         enabled: noModalOpen && Boolean(activeOp) && config.playgroundEnabled && !activeOp?.isWebhook,
         ignoreInputs: true,
@@ -244,7 +236,7 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
       showModels={showModels}
       onSelectApi={handleSelectApi}
       onNavigate={handleNavigate}
-      onOpenSearch={() => setSearchOpen(true)}
+      onOpenSearch={() => dialogs.open('search')}
       onCollapse={() => setSidebarCollapsed(true)}
       searchTriggerRef={searchTriggerRef}
       labels={messages}
@@ -258,9 +250,9 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
       sidebarCollapsed={sidebarCollapsed}
       onExpandSidebar={() => setSidebarCollapsed(false)}
       onOpenMobileMenu={() => setMobileMenuOpen(true)}
-      onOpenSettings={() => setSettingsOpen(true)}
-      onOpenShortcuts={() => setShortcutsOpen(true)}
-      onOpenThemeBuilder={config.themeBuilder ? () => setThemeBuilderOpen(true) : undefined}
+      onOpenSettings={() => dialogs.open('settings')}
+      onOpenShortcuts={() => dialogs.open('shortcuts')}
+      onOpenThemeBuilder={config.themeBuilder ? () => dialogs.open('themeBuilder') : undefined}
       askAiUrl={config.askAiUrl}
       githubUrl={config.githubUrl}
       rawSpecUrl={activeApi.rawUrl}
@@ -305,7 +297,7 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                         }
                         messages={messages}
                         onNavigate={handleNavigate}
-                        onOpenPlayground={() => setPlaygroundOpen(true)}
+                        onOpenPlayground={() => dialogs.open('playground')}
                         onSelectModel={showModels && activeApi.models && activeApi.models.length > 0 ? handleSelectModel : undefined}
                       />
                     )
@@ -326,16 +318,16 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                           showDownloadButton={config.showDownloadButton}
                           feedbackUrl={config.feedbackUrl}
                           messages={messages}
-                          onOpenAuthorize={() => setAuthorizeOpen(true)}
-                          onOpenEnvironments={() => setEnvironmentsOpen(true)}
-                          onOpenGraph={() => setGraphOpen(true)}
+                          onOpenAuthorize={() => dialogs.open('authorize')}
+                          onOpenEnvironments={() => dialogs.open('environments')}
+                          onOpenGraph={() => dialogs.open('graph')}
                           onNavigate={handleNavigate}
                         />
                       )}
               </AppShell>
 
               <SearchDialog
-                open={searchOpen}
+                open={dialogs.isOpen('search')}
                 onClose={handleCloseSearch}
                 index={config.searchIndex}
                 activeApiId={activeApi.id}
@@ -348,52 +340,46 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
               />
 
               <SettingsDialog
-                open={settingsOpen}
-                onClose={() => setSettingsOpen(false)}
+                open={dialogs.isOpen('settings')}
+                onClose={() => dialogs.close('settings')}
                 languages={config.languages}
                 locale={locale}
                 onLocaleChange={handleLocaleChange}
                 labels={messages}
               />
 
-              {config.themeBuilder && themeBuilderOpen
+              {config.themeBuilder && dialogs.hasLoaded('themeBuilder')
                 ? (
                     <Suspense fallback={null}>
                       <ThemeBuilder
-                        open={themeBuilderOpen}
-                        onClose={() => setThemeBuilderOpen(false)}
+                        open={dialogs.isOpen('themeBuilder')}
+                        onClose={() => dialogs.close('themeBuilder')}
                       />
                     </Suspense>
                   )
                 : null}
 
               <ShortcutsDialog
-                open={shortcutsOpen}
-                onClose={() => setShortcutsOpen(false)}
+                open={dialogs.isOpen('shortcuts')}
+                onClose={() => dialogs.close('shortcuts')}
                 closeLabel={messages.close}
               />
 
-              {authorizeOpen
-                ? (
-                    <Suspense fallback={null}>
-                      <AuthorizeDialog
-                        open={authorizeOpen}
-                        onClose={() => setAuthorizeOpen(false)}
-                        api={activeApi}
-                        proxyUrl={config.proxyUrl}
-                        requiredSchemeNames={activeOp?.security.flat()}
-                        onOpenChains={() => setChainsOpen(true)}
-                      />
-                    </Suspense>
-                  )
-                : null}
+              <AuthorizeDialog
+                open={dialogs.isOpen('authorize')}
+                onClose={() => dialogs.close('authorize')}
+                api={activeApi}
+                proxyUrl={config.proxyUrl}
+                requiredSchemeNames={activeOp?.security.flat()}
+                onOpenChains={() => dialogs.open('chains')}
+              />
 
-              {graphOpen
+              {dialogs.hasLoaded('graph')
                 ? (
                     <Suspense fallback={null}>
                       <ApiGraphDialog
-                        open={graphOpen}
-                        onClose={() => setGraphOpen(false)}
+                        open={dialogs.isOpen('graph')}
+                        onClose={() => dialogs.close('graph')}
                         api={activeApi}
                         onNavigate={handleNavigate}
                       />
@@ -401,61 +387,41 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                   )
                 : null}
 
-              {environmentsOpen
-                ? (
-                    <Suspense fallback={null}>
-                      <EnvironmentsDialog
-                        open={environmentsOpen}
-                        onClose={() => setEnvironmentsOpen(false)}
-                      />
-                    </Suspense>
-                  )
-                : null}
+              <EnvironmentsDialog
+                open={dialogs.isOpen('environments')}
+                onClose={() => dialogs.close('environments')}
+              />
 
-              {chainsOpen
-                ? (
-                    <Suspense fallback={null}>
-                      <ChainsDialog
-                        open={chainsOpen}
-                        onClose={() => setChainsOpen(false)}
-                        operations={activeApi.operations}
-                      />
-                    </Suspense>
-                  )
-                : null}
+              <ChainsDialog
+                open={dialogs.isOpen('chains')}
+                onClose={() => dialogs.close('chains')}
+                operations={activeApi.operations}
+              />
 
-              {historyOpen
-                ? (
-                    <Suspense fallback={null}>
-                      <HistoryDialog
-                        open={historyOpen}
-                        onClose={() => setHistoryOpen(false)}
-                        apiId={activeApi.id}
-                        onReplay={(entry: RequestHistoryEntry) => {
-                          handleNavigate(entry.operationSlug)
-                          setPlaygroundOpen(true)
-                        }}
-                      />
-                    </Suspense>
-                  )
-                : null}
+              <HistoryDialog
+                open={dialogs.isOpen('history')}
+                onClose={() => dialogs.close('history')}
+                apiId={activeApi.id}
+                onReplay={(entry: RequestHistoryEntry) => {
+                  handleNavigate(entry.operationSlug)
+                  dialogs.open('playground')
+                }}
+              />
 
-              {activeOp && config.playgroundEnabled && playgroundOpen
+              {activeOp && config.playgroundEnabled
                 ? (
-                    <Suspense fallback={null}>
-                      <Playground
-                        open={playgroundOpen}
-                        onClose={() => setPlaygroundOpen(false)}
-                        api={activeApi}
-                        operation={activeOp}
-                        messages={messages}
-                        proxyUrl={config.proxyUrl}
-                        onOpenEnvironments={() => setEnvironmentsOpen(true)}
-                        onOpenChains={() => setChainsOpen(true)}
-                        onOpenHistory={() => setHistoryOpen(true)}
-                        onOpenAuthorize={() => setAuthorizeOpen(true)}
-                      />
-                    </Suspense>
+                    <Playground
+                      open={dialogs.isOpen('playground')}
+                      onClose={() => dialogs.close('playground')}
+                      api={activeApi}
+                      operation={activeOp}
+                      messages={messages}
+                      proxyUrl={config.proxyUrl}
+                      onOpenEnvironments={() => dialogs.open('environments')}
+                      onOpenChains={() => dialogs.open('chains')}
+                      onOpenHistory={() => dialogs.open('history')}
+                      onOpenAuthorize={() => dialogs.open('authorize')}
+                    />
                   )
                 : null}
             </SettingsProvider>
