@@ -4,20 +4,17 @@ import {
   mkdir,
   readdir,
   readFile,
-  rm,
   writeFile
 } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import { cwd } from 'node:process'
 
 const root = cwd()
-const svgDir = resolve(root, 'src/assets')
 const fontsSrcDir = resolve(root, 'src/assets/fonts')
 const localesSrcDir = resolve(root, 'src/locales')
 const distDir = resolve(root, 'dist')
 const assetsDir = resolve(root, 'dist/assets')
 const localesDistDir = resolve(root, 'dist/locales')
-const iconMapOld = resolve(root, 'src/components/iconMap.generated.ts')
 
 async function pathExists(targetPath) {
   try {
@@ -26,49 +23,6 @@ async function pathExists(targetPath) {
   } catch {
     return false
   }
-}
-
-async function emitSvgModules(srcDir, outDir) {
-  await mkdir(outDir, { recursive: true })
-  const entries = (await readdir(srcDir, { withFileTypes: true })).sort((a, b) =>
-    a.name.localeCompare(b.name))
-
-  for (const entry of entries) {
-    const srcPath = resolve(srcDir, entry.name)
-    if (entry.isDirectory()) {
-      await emitSvgModules(srcPath, resolve(outDir, entry.name))
-      continue
-    }
-    if (!entry.name.endsWith('.svg')) continue
-    const raw = (await readFile(srcPath, 'utf8')).trim()
-    const match = raw.match(/<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/svg>/)
-    if (!match) {
-      throw new Error(`Invalid SVG icon file: ${entry.name}`)
-    }
-    const viewBox = match[1]
-    const body = match[2].trim()
-    const code = `import { createElement } from 'react'
-export function ReactComponent(props) {
-  return createElement('svg', {
-    xmlns: 'http://www.w3.org/2000/svg',
-    viewBox: ${JSON.stringify(viewBox)},
-    fill: 'currentColor',
-    ...props,
-    dangerouslySetInnerHTML: { __html: ${JSON.stringify(body)} }
-  })
-}
-export default ''
-`
-    await writeFile(resolve(outDir, `${entry.name}.js`), code, 'utf8')
-  }
-}
-
-async function generateSvgModulesForSsr() {
-  if (await pathExists(iconMapOld)) {
-    await rm(iconMapOld, { force: true })
-  }
-
-  await emitSvgModules(svgDir, assetsDir)
 }
 
 async function fixEsmImports(dir) {
@@ -181,7 +135,6 @@ async function copyLocales() {
 }
 
 async function main() {
-  await generateSvgModulesForSsr()
   await copyLocales()
   await fixEsmImports(distDir)
   await writeNormalizedManifest()
