@@ -8,7 +8,6 @@ export interface PlaygroundProps {
   api: NormalizedApiSpec
   operation: NormalizedOperation
   messages: Messages
-  proxyUrl?: string
   onOpenEnvironments?: () => void
   onOpenChains?: () => void
   onOpenHistory?: () => void

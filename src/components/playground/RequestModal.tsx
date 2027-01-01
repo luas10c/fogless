@@ -33,7 +33,6 @@ export interface RequestModalProps {
   api: NormalizedApiSpec
   operation: NormalizedOperation
   messages: Messages
-  proxyUrl?: string
   onOpenEnvironments?: () => void
   onOpenChains?: () => void
   onOpenHistory?: () => void
@@ -68,7 +67,6 @@ export function RequestModal({
   api,
   operation,
   messages,
-  proxyUrl,
   onOpenEnvironments,
   onOpenChains,
   onOpenHistory,
@@ -79,7 +77,7 @@ export function RequestModal({
     interpolate,
     onRecordHistory: addHistoryEntry
   })
-  const pg = usePlayground(api, operation, messages.networkError, proxyUrl, playgroundOptions)
+  const pg = usePlayground(api, operation, messages.networkError, playgroundOptions)
   const { resolvePlaygroundAuth, setCredentials } = useAuth()
   const modalRef = useRef<HTMLDivElement>(null)
   const previousActiveRef = useRef<HTMLElement | null>(null)

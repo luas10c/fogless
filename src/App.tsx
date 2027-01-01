@@ -379,7 +379,6 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                 open={dialogs.isOpen('authorize')}
                 onClose={() => dialogs.close('authorize')}
                 api={activeApi}
-                proxyUrl={config.proxyUrl}
                 requiredSchemeNames={activeOp?.security.flat()}
                 onOpenChains={() => dialogs.open('chains')}
               />
@@ -426,7 +425,6 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                       api={activeApi}
                       operation={activeOp}
                       messages={messages}
-                      proxyUrl={config.proxyUrl}
                       onOpenEnvironments={() => dialogs.open('environments')}
                       onOpenChains={() => dialogs.open('chains')}
                       onOpenHistory={() => dialogs.open('history')}

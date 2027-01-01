@@ -50,7 +50,6 @@ export function usePlayground(
   api: NormalizedApiSpec,
   operation: NormalizedOperation,
   networkErrorMessage: string,
-  proxyUrl?: string,
   options?: UsePlaygroundOptions
 ) {
   const servers = operation.servers.length > 0 ? operation.servers : api.servers
@@ -357,131 +356,52 @@ export function usePlayground(
     const start = performance.now()
 
     try {
-      const targetProxyUrl = proxyUrl?.trim() || ''
-      let status: number
-      let statusText: string
+      const res = await fetch(built.url, {
+        method: built.method,
+        headers: built.headers,
+        body: built.body,
+        signal: controller.signal
+      })
+      const headers: Array<[string, string]> = []
+      res.headers.forEach((value, key) => headers.push([key, value]))
+      const status = res.status
+      const statusText = res.statusText
       let durationMs: number
       let sizeBytes: number
-      let headers: Array<[string, string]>
       let text: string
 
-      if (targetProxyUrl) {
-        let multipart: Array<{
-          name: string
-          value?: string
-          filename?: string
-          contentType?: string
-          dataBase64?: string
-        }> | undefined
+      const respContentType = (res.headers.get('content-type') ?? '').toLowerCase()
+      const isStreaming = respContentType.includes('text/event-stream')
+        || respContentType.includes('application/jsonl')
+        || respContentType.includes('application/x-ndjson')
+        || respContentType.includes('application/json-seq')
 
-        if (built.body instanceof FormData) {
-          multipart = []
-          for (const [name, entry] of built.body.entries()) {
-            if (typeof entry === 'string') {
-              multipart.push({ name, value: entry })
-            } else {
-              const bytes = new Uint8Array(await entry.arrayBuffer())
-              let binary = ''
-              for (const byte of bytes) binary += String.fromCharCode(byte)
-              multipart.push({
-                name,
-                filename: entry.name,
-                contentType: entry.type || 'application/octet-stream',
-                dataBase64: btoa(binary)
-              })
-            }
-          }
+      if (isStreaming && res.body) {
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let accumulated = ''
+        while (true) {
+          const { value, done } = await reader.read()
+          if (done) break
+          accumulated += decoder.decode(value, { stream: true })
+          setResponse({
+            status,
+            statusText,
+            durationMs: Math.round(performance.now() - start),
+            sizeBytes: new TextEncoder().encode(accumulated).byteLength,
+            headers,
+            body: accumulated,
+            isJson: false
+          })
         }
-
-        const resolvedTargetUrl = built.url.startsWith('/') && typeof window !== 'undefined'
-          ? `${window.location.origin}${built.url}`
-          : built.url
-
-        const proxyRes = await fetch(targetProxyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url: resolvedTargetUrl,
-            method: built.method,
-            headers: built.headers,
-            body: multipart ? undefined : built.rawBody,
-            multipart
-          }),
-          signal: controller.signal
-        })
-        const proxyText = await proxyRes.text()
-        let payload: {
-          error?: string
-          status?: number
-          statusText?: string
-          durationMs?: number
-          sizeBytes?: number
-          headers?: Array<[string, string]>
-          body?: string
-        } = {}
-        try {
-          payload = proxyText ? JSON.parse(proxyText) : {}
-        } catch {
-          throw new Error(
-            proxyRes.ok
-              ? 'Proxy did not return valid JSON.'
-              : `Proxy request failed (${proxyRes.status}): ${proxyText.slice(0, 160) || proxyRes.statusText}`
-          )
-        }
-        if (!proxyRes.ok || payload.error) {
-          throw new Error(payload.error || `Proxy request failed (${proxyRes.status})`)
-        }
-        status = payload.status ?? 0
-        statusText = payload.statusText ?? ''
-        durationMs = payload.durationMs ?? Math.round(performance.now() - start)
-        text = payload.body ?? ''
-        sizeBytes = payload.sizeBytes ?? new TextEncoder().encode(text).byteLength
-        headers = Array.isArray(payload.headers) ? payload.headers : []
+        accumulated += decoder.decode()
+        text = accumulated
+        durationMs = Math.round(performance.now() - start)
+        sizeBytes = new TextEncoder().encode(text).byteLength
       } else {
-        const res = await fetch(built.url, {
-          method: built.method,
-          headers: built.headers,
-          body: built.body,
-          signal: controller.signal
-        })
-        headers = []
-        res.headers.forEach((value, key) => headers.push([key, value]))
-        status = res.status
-        statusText = res.statusText
-
-        const respContentType = (res.headers.get('content-type') ?? '').toLowerCase()
-        const isStreaming = respContentType.includes('text/event-stream')
-          || respContentType.includes('application/jsonl')
-          || respContentType.includes('application/x-ndjson')
-          || respContentType.includes('application/json-seq')
-
-        if (isStreaming && res.body) {
-          const reader = res.body.getReader()
-          const decoder = new TextDecoder()
-          let accumulated = ''
-          while (true) {
-            const { value, done } = await reader.read()
-            if (done) break
-            accumulated += decoder.decode(value, { stream: true })
-            setResponse({
-              status,
-              statusText,
-              durationMs: Math.round(performance.now() - start),
-              sizeBytes: new TextEncoder().encode(accumulated).byteLength,
-              headers,
-              body: accumulated,
-              isJson: false
-            })
-          }
-          accumulated += decoder.decode()
-          text = accumulated
-          durationMs = Math.round(performance.now() - start)
-          sizeBytes = new TextEncoder().encode(text).byteLength
-        } else {
-          durationMs = Math.round(performance.now() - start)
-          text = await res.text()
-          sizeBytes = new TextEncoder().encode(text).byteLength
-        }
+        durationMs = Math.round(performance.now() - start)
+        text = await res.text()
+        sizeBytes = new TextEncoder().encode(text).byteLength
       }
 
       let formatted = text
