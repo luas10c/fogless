@@ -94,5 +94,13 @@
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luas10c/fogless.git"
+  },
+  "bugs": {
+    "url": "https://github.com/luas10c/fogless/issues"
+  },
+  "homepage": "https://github.com/luas10c/fogless#readme",
   "license": "MIT"
 }
