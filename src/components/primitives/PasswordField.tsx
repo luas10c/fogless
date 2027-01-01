@@ -1,14 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  createContext,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useId,
-  useState
-} from 'react'
+import { createContext, type InputHTMLAttributes, type ReactNode, type Ref, use, useId, useState } from 'react'
 import { ReactComponent as EyeIcon } from '#/assets/eye.svg'
 import { ReactComponent as EyeSlashIcon } from '#/assets/eye-slash.svg'
 import { cn } from '#/lib/cn'
@@ -56,14 +47,14 @@ export function PasswordFieldRoot({
   const isControlled = controlledVisible !== undefined
   const visible = isControlled ? controlledVisible : uncontrolledVisible
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     if (disabled) return
     const next = !visible
     if (!isControlled) {
       setUncontrolledVisible(next)
     }
     onVisibleChange?.(next)
-  }, [disabled, isControlled, onVisibleChange, visible])
+  }
 
   return (
     <PasswordFieldContext value={{ visible, disabled, inputId, toggle }}>

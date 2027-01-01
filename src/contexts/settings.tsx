@@ -1,11 +1,4 @@
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useState,
-  type ReactNode
-} from 'react'
+import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 
 export type LayoutDensity = 'comfortable' | 'compact'
 
@@ -79,17 +72,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [settings])
 
-  const setDensity = useCallback((density: LayoutDensity) => {
+  const setDensity = (density: LayoutDensity) => {
     setSettings((prev) => ({ ...prev, density }))
-  }, [])
+  }
 
-  const setSnippetLang = useCallback((snippetLang: string) => {
+  const setSnippetLang = (snippetLang: string) => {
     setSettings((prev) => ({ ...prev, snippetLang }))
-  }, [])
+  }
 
-  const setCodeWrap = useCallback((codeWrap: boolean) => {
+  const setCodeWrap = (codeWrap: boolean) => {
     setSettings((prev) => ({ ...prev, codeWrap }))
-  }, [])
+  }
 
   return (
     <SettingsContext

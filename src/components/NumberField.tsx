@@ -1,15 +1,4 @@
-import {
-  type ButtonHTMLAttributes,
-  createContext,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useMemo,
-  useRef,
-  useState
-} from 'react'
+import { type ButtonHTMLAttributes, createContext, type InputHTMLAttributes, type ReactNode, type Ref, use, useRef, useState } from 'react'
 import { ReactComponent as CaretDownIcon } from '#/assets/caret-down.svg'
 import { ReactComponent as CaretUpIcon } from '#/assets/caret-up.svg'
 import { cn } from '#/lib/cn'
@@ -73,19 +62,16 @@ export function NumberFieldRoot({
   const latestValueRef = useRef(value)
   latestValueRef.current = value
 
-  const setRawValue = useCallback(
-    (next: string) => {
-      latestValueRef.current = next
-      if (!isControlled) setUncontrolledValue(next)
-      onValueChange?.(next)
-    },
-    [isControlled, onValueChange]
-  )
+  const setRawValue = (next: string) => {
+    latestValueRef.current = next
+    if (!isControlled) setUncontrolledValue(next)
+    onValueChange?.(next)
+  }
 
   const parsed = value.trim() === '' ? undefined : Number(value)
   const isValidNumber = parsed !== undefined && Number.isFinite(parsed)
 
-  const increment = useCallback(() => {
+  const increment = () => {
     if (disabled) return
     const current = latestValueRef.current
     const num = current.trim() === '' ? undefined : Number(current)
@@ -93,9 +79,9 @@ export function NumberFieldRoot({
     const base = valid ? num : (min ?? 0) - step
     const next = clamp(Number((base + step).toPrecision(12)), min, max)
     setRawValue(String(next))
-  }, [disabled, max, min, setRawValue, step])
+  }
 
-  const decrement = useCallback(() => {
+  const decrement = () => {
     if (disabled) return
     const current = latestValueRef.current
     const num = current.trim() === '' ? undefined : Number(current)
@@ -103,37 +89,23 @@ export function NumberFieldRoot({
     const base = valid ? num : (max ?? 0) + step
     const next = clamp(Number((base - step).toPrecision(12)), min, max)
     setRawValue(String(next))
-  }, [disabled, max, min, setRawValue, step])
+  }
 
   const canIncrement = !disabled && (max === undefined || !isValidNumber || parsed < max)
   const canDecrement = !disabled && (min === undefined || !isValidNumber || parsed > min)
 
-  const ctx = useMemo(
-    () => ({
-      value,
-      min,
-      max,
-      step,
-      disabled,
-      setRawValue,
-      increment,
-      decrement,
-      canIncrement,
-      canDecrement
-    }),
-    [
-      value,
-      min,
-      max,
-      step,
-      disabled,
-      setRawValue,
-      increment,
-      decrement,
-      canIncrement,
-      canDecrement
-    ]
-  )
+  const ctx = ({
+    value,
+    min,
+    max,
+    step,
+    disabled,
+    setRawValue,
+    increment,
+    decrement,
+    canIncrement,
+    canDecrement
+  })
 
   return (
     <NumberFieldContext value={ctx}>

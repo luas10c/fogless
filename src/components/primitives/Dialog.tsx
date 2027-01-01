@@ -1,19 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  type ButtonHTMLAttributes,
-  Children,
-  createContext,
-  type HTMLAttributes,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import { type ButtonHTMLAttributes, Children, createContext, type HTMLAttributes, type ReactNode, type Ref, use, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 const EMPTY_SUBSCRIBE = () => () => {}
 const GET_CLIENT_SNAPSHOT = () => true
@@ -66,15 +52,12 @@ export function DialogRoot({
   const isControlled = controlledOpen !== undefined
   const open = isControlled ? controlledOpen : uncontrolledOpen
 
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(next)
-      }
-      onOpenChangeRef.current?.(next)
-    },
-    [isControlled]
-  )
+  const setOpen = (next: boolean) => {
+    if (!isControlled) {
+      setUncontrolledOpen(next)
+    }
+    onOpenChangeRef.current?.(next)
+  }
 
   return (
     <DialogContext

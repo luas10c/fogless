@@ -1,16 +1,6 @@
 import { cn } from '#/lib/cn'
 import { motion, useReducedMotion, type Transition } from 'motion/react'
-import {
-  type ButtonHTMLAttributes,
-  createContext,
-  type LabelHTMLAttributes,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useId,
-  useState
-} from 'react'
+import { type ButtonHTMLAttributes, createContext, type LabelHTMLAttributes, type ReactNode, type Ref, use, useId, useState } from 'react'
 
 const THUMB_SPRING: Transition = {
   type: 'spring',
@@ -62,14 +52,14 @@ export function SwitchRoot({
   const isControlled = controlledChecked !== undefined
   const checked = isControlled ? controlledChecked : uncontrolledChecked
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     if (disabled) return
     const next = !checked
     if (!isControlled) {
       setUncontrolledChecked(next)
     }
     onCheckedChange?.(next)
-  }, [checked, disabled, isControlled, onCheckedChange])
+  }
 
   return (
     <SwitchContext value={{ checked, disabled, pressed, setPressed, controlId, toggle }}>

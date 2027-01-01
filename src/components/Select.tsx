@@ -1,15 +1,5 @@
 import { motion } from 'motion/react'
-import {
-  type ButtonHTMLAttributes,
-  createContext,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState
-} from 'react'
+import { type ButtonHTMLAttributes, createContext, type ReactNode, type Ref, use, useEffect, useState } from 'react'
 import { ReactComponent as CaretDownIcon } from '#/assets/caret-down.svg'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { cn } from '#/lib/cn'
@@ -55,33 +45,27 @@ export function SelectRoot({
   const isControlled = controlledValue !== undefined
   const value = isControlled ? controlledValue : uncontrolledValue
 
-  const handleValueChange = useCallback(
-    (next: string) => {
-      if (!isControlled) {
-        setUncontrolledValue(next)
-      }
-      onValueChange?.(next)
-      setOpen(false)
-    },
-    [isControlled, onValueChange]
-  )
+  const handleValueChange = (next: string) => {
+    if (!isControlled) {
+      setUncontrolledValue(next)
+    }
+    onValueChange?.(next)
+    setOpen(false)
+  }
 
-  const registerLabel = useCallback((itemValue: string, label: string) => {
+  const registerLabel = (itemValue: string, label: string) => {
     setLabels((prev) =>
       prev[itemValue] === label ? prev : { ...prev, [itemValue]: label })
-  }, [])
+  }
 
-  const ctx = useMemo(
-    () => ({
-      value,
-      onValueChange: handleValueChange,
-      open,
-      setOpen,
-      labels,
-      registerLabel
-    }),
-    [value, handleValueChange, open, labels, registerLabel]
-  )
+  const ctx = ({
+    value,
+    onValueChange: handleValueChange,
+    open,
+    setOpen,
+    labels,
+    registerLabel
+  })
 
   return (
     <SelectContext value={ctx}>

@@ -1,12 +1,4 @@
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode
-} from 'react'
+import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import type { HttpMethodLower } from '../types'
 
 const ENV_STORAGE_KEY = 'openapi-environments'
@@ -188,21 +180,17 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
     }
   }, [extractionRules])
 
-  const activeEnv = useMemo(
-    () =>
-      envState.environments.find((e) => e.id === envState.activeEnvId)
-      ?? envState.environments[0],
-    [envState.activeEnvId, envState.environments]
-  )
+  const activeEnv = envState.environments.find((e) => e.id === envState.activeEnvId)
+    ?? envState.environments[0]
 
-  const setActiveEnvId = useCallback((id: string) => {
+  const setActiveEnvId = (id: string) => {
     setEnvState((prev) =>
       prev.environments.some((e) => e.id === id)
         ? { ...prev, activeEnvId: id }
         : prev)
-  }, [])
+  }
 
-  const createEnvironment = useCallback((name: string) => {
+  const createEnvironment = (name: string) => {
     const id = makeId('env')
     const trimmed = name.trim() || 'New Environment'
     setEnvState((prev) => ({
@@ -213,9 +201,9 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
       ]
     }))
     return id
-  }, [])
+  }
 
-  const renameEnvironment = useCallback((id: string, name: string) => {
+  const renameEnvironment = (id: string, name: string) => {
     const trimmed = name.trim()
     if (!trimmed) return
     setEnvState((prev) => ({
@@ -223,9 +211,9 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
       environments: prev.environments.map((e) =>
         e.id === id ? { ...e, name: trimmed } : e)
     }))
-  }, [])
+  }
 
-  const deleteEnvironment = useCallback((id: string) => {
+  const deleteEnvironment = (id: string) => {
     setEnvState((prev) => {
       if (prev.environments.length <= 1) return prev
       const nextEnvs = prev.environments.filter((e) => e.id !== id)
@@ -234,17 +222,17 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
         environments: nextEnvs
       }
     })
-  }, [])
+  }
 
-  const setVariables = useCallback((envId: string, variables: EnvironmentVariable[]) => {
+  const setVariables = (envId: string, variables: EnvironmentVariable[]) => {
     setEnvState((prev) => ({
       ...prev,
       environments: prev.environments.map((e) =>
         e.id === envId ? { ...e, variables } : e)
     }))
-  }, [])
+  }
 
-  const upsertVariable = useCallback((key: string, value: string, secret?: boolean) => {
+  const upsertVariable = (key: string, value: string, secret?: boolean) => {
     const trimmedKey = normalizeVarName(key)
     if (!trimmedKey) return
     setEnvState((prev) => ({
@@ -271,9 +259,9 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
         }
       })
     }))
-  }, [])
+  }
 
-  const addExtractionRule = useCallback((rule: Omit<ResponseExtractionRule, 'id'>) => {
+  const addExtractionRule = (rule: Omit<ResponseExtractionRule, 'id'>) => {
     const created: ResponseExtractionRule = {
       ...rule,
       id: makeId('ext')
@@ -285,24 +273,21 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
       created
     ])
     return created
-  }, [])
+  }
 
-  const updateExtractionRule = useCallback(
-    (id: string, patch: Partial<Omit<ResponseExtractionRule, 'id'>>) => {
-      const normalizedPatch = patch.variableName !== undefined
-        ? { ...patch, variableName: normalizeVarName(patch.variableName) }
-        : patch
-      setExtractionRules((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, ...normalizedPatch } : r)))
-    },
-    []
-  )
+  const updateExtractionRule = (id: string, patch: Partial<Omit<ResponseExtractionRule, 'id'>>) => {
+    const normalizedPatch = patch.variableName !== undefined
+      ? { ...patch, variableName: normalizeVarName(patch.variableName) }
+      : patch
+    setExtractionRules((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, ...normalizedPatch } : r)))
+  }
 
-  const removeExtractionRule = useCallback((id: string) => {
+  const removeExtractionRule = (id: string) => {
     setExtractionRules((prev) => prev.filter((r) => r.id !== id))
-  }, [])
+  }
 
-  const reorderExtractionRules = useCallback((orderedIds: string[]) => {
+  const reorderExtractionRules = (orderedIds: string[]) => {
     if (orderedIds.length === 0) return
     setExtractionRules((prev) => {
       const idSet = new Set(orderedIds)
@@ -314,89 +299,60 @@ export function EnvironmentsProvider({ children }: { children: ReactNode }) {
       let cursor = 0
       return prev.map((item) => (idSet.has(item.id) ? reordered[cursor++]! : item))
     })
-  }, [])
+  }
 
-  const interpolate = useCallback(
-    (input: string): string => {
-      if (!input || !input.includes('{{')) return input
-      const map = new Map<string, string>()
-      for (const v of activeEnv.variables) {
-        if (v.enabled === false) continue
-        const k = normalizeVarName(v.key)
-        if (k) map.set(k, v.value)
-      }
-      if (map.size === 0) return input
-      return input.replace(/\{\{\s*([^}\s]+)\s*\}\}/g, (match, name: string) =>
-        map.has(name) ? (map.get(name) ?? '') : match)
-    },
-    [activeEnv.variables]
-  )
+  const interpolate = (input: string): string => {
+    if (!input || !input.includes('{{')) return input
+    const map = new Map<string, string>()
+    for (const v of activeEnv.variables) {
+      if (v.enabled === false) continue
+      const k = normalizeVarName(v.key)
+      if (k) map.set(k, v.value)
+    }
+    if (map.size === 0) return input
+    return input.replace(/\{\{\s*([^}\s]+)\s*\}\}/g, (match, name: string) =>
+      map.has(name) ? (map.get(name) ?? '') : match)
+  }
 
-  const addHistoryEntry = useCallback(
-    (entry: Omit<RequestHistoryEntry, 'id' | 'timestamp'>) => {
-      const next: RequestHistoryEntry = {
-        ...entry,
-        id: makeId('req'),
-        timestamp: Date.now()
-      }
-      setHistory((prev) => [next, ...prev].slice(0, MAX_HISTORY_ENTRIES))
-    },
-    []
-  )
+  const addHistoryEntry = (entry: Omit<RequestHistoryEntry, 'id' | 'timestamp'>) => {
+    const next: RequestHistoryEntry = {
+      ...entry,
+      id: makeId('req'),
+      timestamp: Date.now()
+    }
+    setHistory((prev) => [next, ...prev].slice(0, MAX_HISTORY_ENTRIES))
+  }
 
-  const removeHistoryEntry = useCallback((id: string) => {
+  const removeHistoryEntry = (id: string) => {
     setHistory((prev) => prev.filter((item) => item.id !== id))
-  }, [])
+  }
 
-  const clearHistory = useCallback((apiId?: string) => {
+  const clearHistory = (apiId?: string) => {
     setHistory((prev) =>
       apiId ? prev.filter((item) => item.apiId !== apiId) : [])
-  }, [])
+  }
 
-  const value = useMemo<EnvironmentsContextValue>(
-    () => ({
-      environments: envState.environments,
-      activeEnvId: envState.activeEnvId,
-      activeEnv,
-      setActiveEnvId,
-      createEnvironment,
-      renameEnvironment,
-      deleteEnvironment,
-      setVariables,
-      upsertVariable,
-      interpolate,
-      extractionRules,
-      addExtractionRule,
-      updateExtractionRule,
-      removeExtractionRule,
-      reorderExtractionRules,
-      history,
-      addHistoryEntry,
-      removeHistoryEntry,
-      clearHistory
-    }),
-    [
-      envState.environments,
-      envState.activeEnvId,
-      activeEnv,
-      setActiveEnvId,
-      createEnvironment,
-      renameEnvironment,
-      deleteEnvironment,
-      setVariables,
-      upsertVariable,
-      interpolate,
-      extractionRules,
-      addExtractionRule,
-      updateExtractionRule,
-      removeExtractionRule,
-      reorderExtractionRules,
-      history,
-      addHistoryEntry,
-      removeHistoryEntry,
-      clearHistory
-    ]
-  )
+  const value = ({
+    environments: envState.environments,
+    activeEnvId: envState.activeEnvId,
+    activeEnv,
+    setActiveEnvId,
+    createEnvironment,
+    renameEnvironment,
+    deleteEnvironment,
+    setVariables,
+    upsertVariable,
+    interpolate,
+    extractionRules,
+    addExtractionRule,
+    updateExtractionRule,
+    removeExtractionRule,
+    reorderExtractionRules,
+    history,
+    addHistoryEntry,
+    removeHistoryEntry,
+    clearHistory
+  })
 
   return <EnvironmentsContext value={value}>{children}</EnvironmentsContext>
 }

@@ -1,15 +1,5 @@
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import {
-  type ButtonHTMLAttributes,
-  createContext,
-  type HTMLAttributes,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useId,
-  useState
-} from 'react'
+import { type ButtonHTMLAttributes, createContext, type HTMLAttributes, type ReactNode, type Ref, use, useId, useState } from 'react'
 import { cn } from '#/lib/cn'
 
 export type TabVariant = 'pill' | 'underline'
@@ -57,15 +47,12 @@ export function TabRoot({
   const isControlled = controlledValue !== undefined
   const value = isControlled ? controlledValue : uncontrolledValue
 
-  const handleChange = useCallback(
-    (next: string) => {
-      if (!isControlled) {
-        setUncontrolledValue(next)
-      }
-      onValueChange?.(next)
-    },
-    [isControlled, onValueChange]
-  )
+  const handleChange = (next: string) => {
+    if (!isControlled) {
+      setUncontrolledValue(next)
+    }
+    onValueChange?.(next)
+  }
 
   return (
     <LayoutGroup id={layoutId}>

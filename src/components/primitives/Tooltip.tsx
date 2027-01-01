@@ -1,19 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  type ButtonHTMLAttributes,
-  createContext,
-  type FocusEvent,
-  type MouseEvent,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import { type ButtonHTMLAttributes, createContext, type FocusEvent, type MouseEvent, type ReactNode, type Ref, use, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Slot } from '#/components/Slot'
 import { cn } from '#/lib/cn'
@@ -65,7 +51,7 @@ export function TooltipRoot({
   const isControlled = controlledOpen !== undefined
   const open = isControlled ? controlledOpen : uncontrolledOpen
 
-  const clearTimers = useCallback(() => {
+  const clearTimers = () => {
     if (openTimeoutRef.current !== null) {
       window.clearTimeout(openTimeoutRef.current)
       openTimeoutRef.current = null
@@ -74,32 +60,29 @@ export function TooltipRoot({
       window.clearTimeout(closeTimeoutRef.current)
       closeTimeoutRef.current = null
     }
-  }, [])
+  }
 
-  const setOpen = useCallback(
-    (nextOpen: boolean) => {
-      clearTimers()
-      if (!isControlled) {
-        setUncontrolledOpen(nextOpen)
-      }
-      onOpenChangeRef.current?.(nextOpen)
-    },
-    [clearTimers, isControlled]
-  )
+  const setOpen = (nextOpen: boolean) => {
+    clearTimers()
+    if (!isControlled) {
+      setUncontrolledOpen(nextOpen)
+    }
+    onOpenChangeRef.current?.(nextOpen)
+  }
 
-  const openTooltip = useCallback(() => {
+  const openTooltip = () => {
     clearTimers()
     openTimeoutRef.current = window.setTimeout(() => {
       setOpen(true)
     }, delayDuration)
-  }, [clearTimers, delayDuration, setOpen])
+  }
 
-  const closeTooltip = useCallback(() => {
+  const closeTooltip = () => {
     clearTimers()
     closeTimeoutRef.current = window.setTimeout(() => {
       setOpen(false)
     }, 100)
-  }, [clearTimers, setOpen])
+  }
 
   useEffect(() => clearTimers, [clearTimers])
 
@@ -214,7 +197,7 @@ export function TooltipContent({
   const contentRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ top: number, left: number } | null>(null)
 
-  const updatePosition = useCallback(() => {
+  const updatePosition = () => {
     const trigger = document.getElementById(triggerId)
     const content = contentRef.current
     if (!trigger || !content) return
@@ -264,7 +247,7 @@ export function TooltipContent({
     top = Math.max(top, margin)
 
     setPosition({ top, left })
-  }, [triggerId, align, side, sideOffset])
+  }
 
   useEffect(() => {
     if (!open) return

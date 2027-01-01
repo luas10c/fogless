@@ -1,12 +1,4 @@
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode
-} from 'react'
+import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { tryHandleOAuthCallback } from '../lib/oauth2'
 import type { NormalizedSecurityScheme } from '../types'
 
@@ -126,181 +118,151 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [store])
 
-  const setPersist = useCallback((persist: boolean) => {
+  const setPersist = (persist: boolean) => {
     setStore((prev) => ({ ...prev, persist }))
-  }, [])
+  }
 
-  const getCredentials = useCallback(
-    (
-      apiId: string,
-      schemeName: string,
-      scope: string = GLOBAL_SCOPE
-    ): StoredSchemeCredentials => {
-      const scoped = store.entries[makeScopeKey(apiId, scope)]?.[schemeName]
-      if (scoped && isCredentialActive(scoped)) return scoped
-      if (scope !== GLOBAL_SCOPE) {
-        return store.entries[makeScopeKey(apiId, GLOBAL_SCOPE)]?.[schemeName] ?? scoped ?? {}
-      }
-      return scoped ?? {}
-    },
-    [store.entries]
-  )
+  const getCredentials = (
+    apiId: string,
+    schemeName: string,
+    scope: string = GLOBAL_SCOPE
+  ): StoredSchemeCredentials => {
+    const scoped = store.entries[makeScopeKey(apiId, scope)]?.[schemeName]
+    if (scoped && isCredentialActive(scoped)) return scoped
+    if (scope !== GLOBAL_SCOPE) {
+      return store.entries[makeScopeKey(apiId, GLOBAL_SCOPE)]?.[schemeName] ?? scoped ?? {}
+    }
+    return scoped ?? {}
+  }
 
-  const setCredentials = useCallback(
-    (
-      apiId: string,
-      schemeName: string,
-      next: Partial<StoredSchemeCredentials>,
-      scope: string = GLOBAL_SCOPE
-    ) => {
-      const key = makeScopeKey(apiId, scope)
-      setStore((prev) => {
-        const currentApi = prev.entries[key] ?? {}
-        const currentScheme = currentApi[schemeName] ?? {}
-        return {
-          ...prev,
-          entries: {
-            ...prev.entries,
-            [key]: {
-              ...currentApi,
-              [schemeName]: {
-                ...currentScheme,
-                ...next
-              }
+  const setCredentials = (
+    apiId: string,
+    schemeName: string,
+    next: Partial<StoredSchemeCredentials>,
+    scope: string = GLOBAL_SCOPE
+  ) => {
+    const key = makeScopeKey(apiId, scope)
+    setStore((prev) => {
+      const currentApi = prev.entries[key] ?? {}
+      const currentScheme = currentApi[schemeName] ?? {}
+      return {
+        ...prev,
+        entries: {
+          ...prev.entries,
+          [key]: {
+            ...currentApi,
+            [schemeName]: {
+              ...currentScheme,
+              ...next
             }
           }
         }
-      })
-    },
-    []
-  )
+      }
+    })
+  }
 
-  const clearScheme = useCallback(
-    (apiId: string, schemeName: string, scope: string = GLOBAL_SCOPE) => {
-      const key = makeScopeKey(apiId, scope)
-      setStore((prev) => {
-        const currentApi = prev.entries[key]
-        if (!currentApi || !(schemeName in currentApi)) return prev
-        const nextApi = { ...currentApi }
-        delete nextApi[schemeName]
-        return {
-          ...prev,
-          entries: {
-            ...prev.entries,
-            [key]: nextApi
+  const clearScheme = (apiId: string, schemeName: string, scope: string = GLOBAL_SCOPE) => {
+    const key = makeScopeKey(apiId, scope)
+    setStore((prev) => {
+      const currentApi = prev.entries[key]
+      if (!currentApi || !(schemeName in currentApi)) return prev
+      const nextApi = { ...currentApi }
+      delete nextApi[schemeName]
+      return {
+        ...prev,
+        entries: {
+          ...prev.entries,
+          [key]: nextApi
+        }
+      }
+    })
+  }
+
+  const clearAllForApi = (apiId: string, scope?: string) => {
+    setStore((prev) => {
+      const nextEntries = { ...prev.entries }
+      if (scope) {
+        delete nextEntries[makeScopeKey(apiId, scope)]
+      } else {
+        for (const k of Object.keys(nextEntries)) {
+          if (k.startsWith(`${apiId}::`)) {
+            delete nextEntries[k]
           }
         }
-      })
-    },
-    []
-  )
-
-  const clearAllForApi = useCallback(
-    (apiId: string, scope?: string) => {
-      setStore((prev) => {
-        const nextEntries = { ...prev.entries }
-        if (scope) {
-          delete nextEntries[makeScopeKey(apiId, scope)]
-        } else {
-          for (const k of Object.keys(nextEntries)) {
-            if (k.startsWith(`${apiId}::`)) {
-              delete nextEntries[k]
-            }
-          }
-        }
-        return { ...prev, entries: nextEntries }
-      })
-    },
-    []
-  )
-
-  const countConfigured = useCallback(
-    (
-      apiId: string,
-      schemes: NormalizedSecurityScheme[],
-      scope: string = GLOBAL_SCOPE
-    ) => {
-      let count = 0
-      for (const scheme of schemes) {
-        if (isCredentialActive(getCredentials(apiId, scheme.name, scope))) {
-          count += 1
-        }
       }
-      return count
-    },
-    [getCredentials]
-  )
+      return { ...prev, entries: nextEntries }
+    })
+  }
 
-  const resolvePlaygroundAuth = useCallback(
-    (
-      apiId: string,
-      schemeNames: string[],
-      schemes: NormalizedSecurityScheme[],
-      scope: string = GLOBAL_SCOPE
-    ) => {
-      const byName = new Map(schemes.map((s) => [s.name, s]))
-      const firstApiKey = schemes.find((s) => s.type === 'apiKey')
-      const result = {
-        bearerToken: '',
-        basicUsername: '',
-        basicPassword: '',
-        apiKeyName: firstApiKey?.paramName ?? 'X-API-Key',
-        apiKeyIn: (firstApiKey?.in ?? 'header') as 'header' | 'query' | 'cookie',
-        apiKeyValue: '',
-        oauthToken: ''
+  const countConfigured = (
+    apiId: string,
+    schemes: NormalizedSecurityScheme[],
+    scope: string = GLOBAL_SCOPE
+  ) => {
+    let count = 0
+    for (const scheme of schemes) {
+      if (isCredentialActive(getCredentials(apiId, scheme.name, scope))) {
+        count += 1
       }
+    }
+    return count
+  }
 
-      const activeNames = schemeNames.length > 0
-        ? schemeNames
-        : schemes.map((s) => s.name)
+  const resolvePlaygroundAuth = (
+    apiId: string,
+    schemeNames: string[],
+    schemes: NormalizedSecurityScheme[],
+    scope: string = GLOBAL_SCOPE
+  ) => {
+    const byName = new Map(schemes.map((s) => [s.name, s]))
+    const firstApiKey = schemes.find((s) => s.type === 'apiKey')
+    const result = {
+      bearerToken: '',
+      basicUsername: '',
+      basicPassword: '',
+      apiKeyName: firstApiKey?.paramName ?? 'X-API-Key',
+      apiKeyIn: (firstApiKey?.in ?? 'header') as 'header' | 'query' | 'cookie',
+      apiKeyValue: '',
+      oauthToken: ''
+    }
 
-      for (const name of activeNames) {
-        const scheme = byName.get(name)
-        if (!scheme) continue
-        const cred = getCredentials(apiId, name, scope)
-        if (!isCredentialActive(cred)) continue
+    const activeNames = schemeNames.length > 0
+      ? schemeNames
+      : schemes.map((s) => s.name)
 
-        if (scheme.type === 'apiKey' && !result.apiKeyValue) {
-          result.apiKeyName = scheme.paramName ?? result.apiKeyName
-          result.apiKeyIn = scheme.in ?? result.apiKeyIn
-          result.apiKeyValue = cred.apiKeyValue ?? ''
-        } else if (scheme.type === 'http' && scheme.scheme === 'basic') {
-          if (!result.basicUsername && cred.basicUsername) result.basicUsername = cred.basicUsername
-          if (!result.basicPassword && cred.basicPassword) result.basicPassword = cred.basicPassword
-        } else if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') {
-          if (!result.oauthToken && cred.oauthToken) result.oauthToken = cred.oauthToken
-        } else if (!result.bearerToken && cred.bearerToken) {
-          result.bearerToken = cred.bearerToken
-        }
+    for (const name of activeNames) {
+      const scheme = byName.get(name)
+      if (!scheme) continue
+      const cred = getCredentials(apiId, name, scope)
+      if (!isCredentialActive(cred)) continue
+
+      if (scheme.type === 'apiKey' && !result.apiKeyValue) {
+        result.apiKeyName = scheme.paramName ?? result.apiKeyName
+        result.apiKeyIn = scheme.in ?? result.apiKeyIn
+        result.apiKeyValue = cred.apiKeyValue ?? ''
+      } else if (scheme.type === 'http' && scheme.scheme === 'basic') {
+        if (!result.basicUsername && cred.basicUsername) result.basicUsername = cred.basicUsername
+        if (!result.basicPassword && cred.basicPassword) result.basicPassword = cred.basicPassword
+      } else if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') {
+        if (!result.oauthToken && cred.oauthToken) result.oauthToken = cred.oauthToken
+      } else if (!result.bearerToken && cred.bearerToken) {
+        result.bearerToken = cred.bearerToken
       }
+    }
 
-      return result
-    },
-    [getCredentials]
-  )
+    return result
+  }
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      persist: store.persist,
-      setPersist,
-      getCredentials,
-      setCredentials,
-      clearScheme,
-      clearAllForApi,
-      countConfigured,
-      resolvePlaygroundAuth
-    }),
-    [
-      store.persist,
-      setPersist,
-      getCredentials,
-      setCredentials,
-      clearScheme,
-      clearAllForApi,
-      countConfigured,
-      resolvePlaygroundAuth
-    ]
-  )
+  const value = ({
+    persist: store.persist,
+    setPersist,
+    getCredentials,
+    setCredentials,
+    clearScheme,
+    clearAllForApi,
+    countConfigured,
+    resolvePlaygroundAuth
+  })
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

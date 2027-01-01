@@ -1,18 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  type ButtonHTMLAttributes,
-  createContext,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import { type ButtonHTMLAttributes, createContext, type ReactNode, type Ref, use, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 const EMPTY_SUBSCRIBE = () => () => {}
 const GET_CLIENT_SNAPSHOT = () => true
@@ -66,43 +53,34 @@ export function PopoverRoot({
   const isControlled = controlledOpen !== undefined
   const open = isControlled ? controlledOpen : uncontrolledOpen
 
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(next)
-      }
-      onOpenChange?.(next)
-    },
-    [isControlled, onOpenChange]
-  )
+  const setOpen = (next: boolean) => {
+    if (!isControlled) {
+      setUncontrolledOpen(next)
+    }
+    onOpenChange?.(next)
+  }
 
-  const registerChildContent = useCallback(
-    (el: HTMLElement) => {
-      childContentsRef.current.add(el)
-      const unregisterParent = parent?.registerChildContent(el)
-      return () => {
-        childContentsRef.current.delete(el)
-        unregisterParent?.()
-      }
-    },
-    [parent]
-  )
+  const registerChildContent = (el: HTMLElement) => {
+    childContentsRef.current.add(el)
+    const unregisterParent = parent?.registerChildContent(el)
+    return () => {
+      childContentsRef.current.delete(el)
+      unregisterParent?.()
+    }
+  }
 
-  const registerWithParent = useCallback(
-    (el: HTMLElement) => parent?.registerChildContent(el) ?? (() => {}),
-    [parent]
-  )
+  const registerWithParent = (el: HTMLElement) => parent?.registerChildContent(el) ?? (() => {})
 
-  const containsNode = useCallback((node: Node) => {
+  const containsNode = (node: Node) => {
     if (contentRef.current?.contains(node)) return true
     if (triggerRef.current?.contains(node)) return true
     for (const childEl of childContentsRef.current) {
       if (childEl.contains(node)) return true
     }
     return false
-  }, [])
+  }
 
-  const hasOpenChild = useCallback(() => childContentsRef.current.size > 0, [])
+  const hasOpenChild = () => childContentsRef.current.size > 0
 
   return (
     <PopoverContext
@@ -218,7 +196,7 @@ export function PopoverContent({
     minWidth: number
   }>({ top: 0, left: 0, minWidth: 160 })
 
-  const updatePosition = useCallback(() => {
+  const updatePosition = () => {
     const trigger = triggerRef.current
     if (!trigger) return
     const rect = trigger.getBoundingClientRect()
@@ -241,7 +219,7 @@ export function PopoverContent({
       left,
       minWidth: matchTriggerWidth ? rect.width : 0
     })
-  }, [align, contentRef, matchTriggerWidth, sideOffset, triggerRef])
+  }
 
   useLayoutEffect(() => {
     if (!open) return

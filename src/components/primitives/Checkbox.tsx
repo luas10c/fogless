@@ -1,14 +1,5 @@
 import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react'
-import {
-  createContext,
-  type LabelHTMLAttributes,
-  type ReactNode,
-  type Ref,
-  use,
-  useCallback,
-  useId,
-  useState
-} from 'react'
+import { createContext, type LabelHTMLAttributes, type ReactNode, type Ref, use, useId, useState } from 'react'
 import { cn } from '#/lib/cn'
 
 interface CheckboxContextValue {
@@ -61,14 +52,14 @@ export function CheckboxRoot({
   const isControlled = controlledChecked !== undefined
   const checked = isControlled ? controlledChecked : uncontrolledChecked
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     if (disabled) return
     const next = indeterminate ? true : !checked
     if (!isControlled) {
       setUncontrolledChecked(next)
     }
     onCheckedChange?.(next)
-  }, [checked, disabled, indeterminate, isControlled, onCheckedChange])
+  }
 
   return (
     <CheckboxContext value={{ checked, indeterminate, disabled, controlId, toggle }}>
