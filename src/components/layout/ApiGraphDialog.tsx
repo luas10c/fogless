@@ -99,42 +99,33 @@ const EDGE_COLORS: Record<string, string> = {
   ref: 'var(--openapi-border-strong)'
 }
 
-async function computeElkLayout(graph: ApiGraphData): Promise<{ nodes: StyledNode[], edges: Edge[] }> {
-  const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
-  const elk = new ELK()
+async function computeGraphLayout(graph: ApiGraphData): Promise<{ nodes: StyledNode[], edges: Edge[] }> {
+  const dagre = await import('@dagrejs/dagre')
+  const g = new dagre.graphlib.Graph()
+  g.setDefaultEdgeLabel(() => ({}))
+  g.setGraph({ rankdir: 'LR', nodesep: 40, ranksep: 80 })
 
-  const elkGraph = await elk.layout({
-    id: 'root',
-    layoutOptions: {
-      'elk.algorithm': 'layered',
-      'elk.direction': 'RIGHT',
-      'elk.spacing.nodeNode': '40',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '80'
-    },
-    children: graph.nodes.map((n) => ({
-      id: n.id,
-      width: n.width,
-      height: n.height
-    })),
-    edges: graph.edges.map((e) => ({
-      id: e.id,
-      sources: [e.source],
-      targets: [e.target]
-    }))
-  })
-
-  const posById = new Map<string, { x: number, y: number }>()
-  for (const child of elkGraph.children ?? []) {
-    posById.set(child.id, { x: child.x ?? 0, y: child.y ?? 0 })
+  for (const n of graph.nodes) {
+    g.setNode(n.id, { width: n.width, height: n.height })
+  }
+  for (const e of graph.edges) {
+    g.setEdge(e.source, e.target)
   }
 
-  const nodes: StyledNode[] = graph.nodes.map((n) => ({
-    id: n.id,
-    type: 'apiNode',
-    position: posById.get(n.id) ?? { x: 0, y: 0 },
-    style: { width: n.width },
-    data: n.data
-  }))
+  dagre.layout(g)
+
+  const nodes: StyledNode[] = graph.nodes.map((n) => {
+    const pos = g.node(n.id)
+    return {
+      id: n.id,
+      type: 'apiNode',
+      position: pos
+        ? { x: pos.x - n.width / 2, y: pos.y - n.height / 2 }
+        : { x: 0, y: 0 },
+      style: { width: n.width },
+      data: n.data
+    }
+  })
 
   const edges: Edge[] = graph.edges.map((e) => ({
     id: e.id,
@@ -175,7 +166,7 @@ export function ApiGraphDialog({
     const run = async () => {
       setLoading(true)
       try {
-        const result = await computeElkLayout(graphData)
+        const result = await computeGraphLayout(graphData)
         if (!cancelled) setLayout(result)
       } finally {
         if (!cancelled) setLoading(false)
