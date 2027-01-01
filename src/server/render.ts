@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { App } from '../App'
+import { App, createAppRouter } from '../App'
 import type { SerializedAppConfig } from '../types'
 import { getAssetManifest } from './assets'
 import { escapeHtml, serializeJsonForScript } from './serialize'
@@ -13,19 +13,21 @@ export interface RenderOptions {
   stylesheets?: string[]
 }
 
-export function render({
+export async function render({
   config,
   pageTitle,
   description,
   cspNonce,
   stylesheets = []
-}: RenderOptions): string {
+}: RenderOptions): Promise<string> {
   const manifest = getAssetManifest()
   const cleanBase = config.basePath.replace(/\/+$/, '')
   const assetsPrefix = `${cleanBase}/__assets`
   const nonceAttr = cspNonce ? ` nonce="${escapeHtml(cspNonce)}"` : ''
 
-  const bodyHtml = renderToString(createElement(App, { config }))
+  const router = createAppRouter(config)
+  await router.load()
+  const bodyHtml = renderToString(createElement(App, { config, router }))
   const stateJson = serializeJsonForScript(config)
 
   const allowedThemes = new Set(['system', 'light', 'dark'])
