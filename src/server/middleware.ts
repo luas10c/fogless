@@ -19,7 +19,6 @@ import type {
   ThemePreference
 } from '../types'
 import { readAsset } from './assets'
-import { handleProxyRequest, type ProxyOptions } from './proxy'
 import { render } from './render'
 
 export interface HttpRequestLike {
@@ -80,7 +79,6 @@ export interface Options {
   githubUrl?: string
   cspNonce?: string | (() => string)
   playground?: boolean | PlaygroundOptions
-  proxy?: boolean | ProxyOptions
   baseServerURL?: string
   /** Show the OpenAPI JSON/YAML download button (defaults to true). */
   showDownloadButton?: boolean
@@ -189,13 +187,6 @@ function resolvePlaygroundEnabled(
   return playground?.enabled ?? true
 }
 
-function resolveProxyOptions(
-  proxy: Options['proxy']
-): ProxyOptions {
-  if (typeof proxy === 'boolean') return { enabled: proxy }
-  return { enabled: proxy?.enabled ?? true, ...proxy }
-}
-
 function buildHighlights(apis: NormalizedApiSpec[], baseServerURL?: string): {
   highlightedSnippets: Record<string, Record<string, HighlightedCode>>
   highlightedResponses: Record<string, Record<string, HighlightedCode>>
@@ -255,7 +246,6 @@ export function createOpenAPIHandler(
   const cleanBase = basePath.replace(/\/+$/, '') || '/'
   const sources = resolveSources(options)
   const playgroundEnabled = resolvePlaygroundEnabled(options.playground)
-  const proxyOptions = resolveProxyOptions(options.proxy)
   const initialTheme: ThemePreference = options.theme ?? 'system'
   const languages = options.languages ?? DEFAULT_LANGUAGES
 
@@ -289,11 +279,6 @@ export function createOpenAPIHandler(
     const relative = isBase
       ? ''
       : reqPath.slice(cleanBase === '/' ? 1 : cleanBase.length + 1)
-
-    if (relative === '__proxy') {
-      await handleProxyRequest(request, response, proxyOptions)
-      return
-    }
 
     if (relative === '__feedback') {
       if (!options.feedback) {
@@ -378,9 +363,6 @@ export function createOpenAPIHandler(
     )
     const searchIndex = buildSearchIndex(apis)
 
-    const proxyUrl = proxyOptions.enabled !== false
-      ? (cleanBase === '/' ? '/__proxy' : `${cleanBase}/__proxy`)
-      : undefined
     const feedbackUrl = options.feedback
       ? (cleanBase === '/' ? '/__feedback' : `${cleanBase}/__feedback`)
       : undefined
@@ -391,7 +373,6 @@ export function createOpenAPIHandler(
 
     const config: SerializedAppConfig = {
       basePath: cleanBase,
-      ...(proxyUrl ? { proxyUrl } : {}),
       ...(feedbackUrl ? { feedbackUrl } : {}),
       initialApiId: activeApi.id,
       initialOperationId: matchedOp?.id ?? matchedModel?.slug ?? null,
@@ -485,15 +466,10 @@ export function fogless(options: PluginOptions): OpenAPIAdapter {
   const { adapter, ...rest } = options
   const basePath = normalizePath(rest.path, '/docs')
   const cleanBase = basePath.replace(/\/+$/, '') || '/'
-  const proxyPath = cleanBase === '/' ? '/__proxy' : `${cleanBase}/__proxy`
-  const proxyOptions = resolveProxyOptions(rest.proxy)
   const handler = createOpenAPIHandler({ ...rest, path: cleanBase })
 
   adapter.registerRoute(cleanBase, handler)
   adapter.registerRoute(`${cleanBase}/*`, handler)
-  if (proxyOptions.enabled !== false) {
-    adapter.registerPostRoute?.(proxyPath, handler)
-  }
 
   return adapter
 }

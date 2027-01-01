@@ -313,7 +313,6 @@ export interface LanguageOption {
 
 export interface SerializedAppConfig {
   basePath: string
-  proxyUrl?: string
   feedbackUrl?: string
   initialApiId: string
   initialOperationId: string | null

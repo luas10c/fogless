@@ -1,6 +1,5 @@
 export * from './adapters/index'
 export * from './server/middleware'
-export * from './server/proxy'
 export * from './server/render'
 export * from './server/assets'
 export * from './server/serialize'
