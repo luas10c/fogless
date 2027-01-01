@@ -34,7 +34,7 @@ export function buildInitialEntry(config: SerializedAppConfig): string {
   if (config.initialOperationId) {
     return `${cleanBase}/${config.initialOperationId}`
   }
-  return cleanBase || '/'
+  return cleanBase ? `${cleanBase}/` : '/'
 }
 
 export function createOpenApiRouter(
