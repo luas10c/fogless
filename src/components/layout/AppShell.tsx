@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { cn } from '#/lib/cn'
 import { Drawer } from '../primitives/Drawer'
 import { Scrollable } from '../primitives/Scrollable'
@@ -48,23 +48,27 @@ export function AppShell({
   topbar,
   children
 }: AppShellProps) {
-  const [sidebarWidth, setSidebarWidth] = useState<number>(loadSidebarWidth)
-  const [viewportWidth, setViewportWidth] = useState<number>(() =>
-    typeof window === 'undefined' ? 1440 : window.innerWidth)
+  const [sidebarWidth, setSidebarWidth] = useState<number>(MIN_SIDEBAR_WIDTH)
+  const [viewportWidth, setViewportWidth] = useState<number>(1440)
   const [isResizing, setIsResizing] = useState(false)
+  const hasHydratedWidthRef = useRef(false)
 
   const maxWidth = getSafeMaxWidth(viewportWidth)
   const effectiveWidth = clampSidebarWidth(sidebarWidth, viewportWidth)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
+    const vw = window.innerWidth
+    setViewportWidth(vw)
+    setSidebarWidth(clampSidebarWidth(loadSidebarWidth(), vw))
+    hasHydratedWidthRef.current = true
     const handleResize = () => setViewportWidth(window.innerWidth)
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || !hasHydratedWidthRef.current) return
     try {
       window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(sidebarWidth))
     } catch {
