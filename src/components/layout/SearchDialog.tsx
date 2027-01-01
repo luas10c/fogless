@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReactComponent as ArrowDownIcon } from '#/assets/arrow-down.svg'
 import { ReactComponent as ArrowElbowDownLeftIcon } from '#/assets/arrow-elbow-down-left.svg'
@@ -73,7 +73,7 @@ export function SearchDialog({
     }
   }, [])
 
-  const categories: FilterOption[] = (() => {
+  const categories: FilterOption[] = useMemo(() => {
     const scoped = index.filter((item) => item.apiId === activeApiId)
     const uniqueTags = Array.from(new Set(scoped.map((item) => item.tag).filter(Boolean)))
     return [
@@ -84,7 +84,7 @@ export function SearchDialog({
         description: `Only results about ${tag}`
       }))
     ]
-  })()
+  }, [index, activeApiId])
 
   const activeCategory = categories.find((c) => c.value === category) ?? categories[0]
 
