@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '#/lib/cn'
 import { ReactComponent as CaretRightIcon } from '#/assets/caret-right.svg'
@@ -389,13 +389,13 @@ export function SchemaCard({
     ?? null
   const rootSchema = activeMedia?.schema ?? null
 
-  const effectiveStack = useMemo<StackEntry[]>(() => {
+  const effectiveStack = (() => {
     if (!rootSchema) return []
     if (stack.length === 0) {
       return [{ id: 'root', label: rootLabel, jsonPath: '$', schema: rootSchema }]
     }
     return stack
-  }, [rootLabel, rootSchema, stack])
+  })()
 
   const current = effectiveStack[effectiveStack.length - 1]
   const isArrayNode = current?.schema.type === 'array' && Boolean(current.schema.items)

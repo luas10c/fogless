@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { buildExample } from '../../spec/examples'
 import { highlightCode } from '../../spec/highlight'
 import { Card } from '../primitives/Card'
@@ -39,7 +39,7 @@ export function ExampleResponse({
     ? (active.content.find((m) => m.contentType === activeContentType) ?? active.content[0])
     : undefined
 
-  const code = useMemo(() => {
+  const code = (() => {
     if (!active) return null
     if (showSchema && media?.schema) {
       return highlightCode(JSON.stringify(media.schema, null, 2), 'json')
@@ -58,7 +58,7 @@ export function ExampleResponse({
       2
     )
     return highlightCode(raw, 'json')
-  }, [active, activeContentType, highlighted, media, showSchema])
+  })()
 
   if (!active || !code) return null
 

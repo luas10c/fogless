@@ -1,5 +1,5 @@
 import { useDebouncedCallback } from '@tanstack/react-pacer'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { useEnvironments, type ResponseExtractionRule } from '#/contexts/environments'
@@ -46,10 +46,7 @@ export function useResponseAutoExtract(
   const lastResponseRef = useRef<PlaygroundResponse | null>(null)
   const [extractNotice, setExtractNotice] = useState<{ text: string, error?: boolean } | null>(null)
 
-  const rules = useMemo(
-    () => (operationId ? extractionRules.filter((r) => r.operationId === operationId) : []),
-    [extractionRules, operationId]
-  )
+  const rules = (operationId ? extractionRules.filter((r) => r.operationId === operationId) : [])
 
   useEffect(() => {
     if (!operationId || !liveResponse || liveResponse === lastResponseRef.current) return
@@ -146,11 +143,11 @@ function ExtractionRuleRow({
   )
 
   const allSuggestions = rule.source === 'header' ? headerSuggestions : bodySuggestions
-  const filteredSuggestions = useMemo(() => {
+  const filteredSuggestions = (() => {
     const q = pathDraft.trim().toLowerCase()
     if (!q) return allSuggestions
     return allSuggestions.filter((item) => item.toLowerCase().includes(q))
-  }, [allSuggestions, pathDraft])
+  })()
 
   return (
     <div className="grid min-w-0 grid-cols-[7rem_auto_5.5rem_minmax(0,1fr)] items-center gap-1.5">
@@ -273,10 +270,7 @@ export function ResponseExtractBar({
     upsertVariable
   } = useEnvironments()
 
-  const rules = useMemo(
-    () => extractionRules.filter((r) => r.operationId === operationId),
-    [extractionRules, operationId]
-  )
+  const rules = extractionRules.filter((r) => r.operationId === operationId)
 
   const [feedback, setFeedback] = useState<{ text: string, error?: boolean } | null>(null)
   const feedbackTimerRef = useRef<number | null>(null)
@@ -300,7 +294,7 @@ export function ResponseExtractBar({
     }, 4000)
   }
 
-  const bodySuggestions = useMemo(() => {
+  const bodySuggestions = (() => {
     const out = new Set<string>()
     if (liveResponse?.body) {
       try {
@@ -318,16 +312,16 @@ export function ResponseExtractBar({
       }
     }
     return Array.from(out)
-  }, [liveResponse, responses])
+  })()
 
-  const headerSuggestions = useMemo(() => {
+  const headerSuggestions = (() => {
     const out = new Set<string>()
     for (const [k] of liveResponse?.headers ?? []) out.add(k)
     for (const res of responses) {
       for (const h of res.headers ?? []) out.add(h.name)
     }
     return Array.from(out)
-  }, [liveResponse, responses])
+  })()
 
   const handleAddRule = () => {
     const defaultPath = bodySuggestions[0] ?? '$.access_token'

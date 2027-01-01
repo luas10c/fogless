@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Fragment, useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { ReactComponent as CaretDownIcon } from '#/assets/caret-down.svg'
 import { ReactComponent as CheckIcon } from '#/assets/check.svg'
 import { cn } from '#/lib/cn'
@@ -86,7 +86,7 @@ export function ServerSelect({
 }: ServerSelectProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const activeServer = servers[serverIdx] ?? servers[0]
-  const activeVars = useMemo(() => extractServerVariables(activeServer), [activeServer])
+  const activeVars = extractServerVariables(activeServer)
 
   useEffect(() => {
     if (!open) return

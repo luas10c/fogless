@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ReactComponent as BracketsCurlyIcon } from '#/assets/brackets-curly.svg'
 import { ReactComponent as CaretDownIcon } from '#/assets/caret-down.svg'
 import { ReactComponent as UploadSimpleIcon } from '#/assets/upload-simple.svg'
@@ -192,24 +192,21 @@ export function BodySection({
   fileFields = [],
   onFileFieldsChange
 }: BodySectionProps) {
-  const types = useMemo(() => {
+  const types = (() => {
     if (!requestBody) return []
     return Array.from(new Set(requestBody.content.map((m) => m.contentType)))
-  }, [requestBody])
+  })()
 
-  const activeMedia = useMemo(() => {
+  const activeMedia = (() => {
     if (!requestBody) return null
     return (
       requestBody.content.find((m) => m.contentType === contentType)
       ?? requestBody.content[0]
       ?? null
     )
-  }, [requestBody, contentType])
+  })()
 
-  const properties = useMemo(
-    () => extractBodyProperties(activeMedia?.schema),
-    [activeMedia]
-  )
+  const properties = extractBodyProperties(activeMedia?.schema)
 
   const isMultipart = contentType.includes('multipart/form-data') || contentType.includes('application/form-data')
   const isUrlEncoded = contentType.includes('application/x-www-form-urlencoded')
@@ -219,10 +216,10 @@ export function BodySection({
     ? editorMode
     : (isMultipart || isUrlEncoded || properties.length > 0 ? 'form' : 'json')
 
-  const highlightedJson = useMemo(() => {
+  const highlightedJson = (() => {
     if (effectiveMode !== 'json') return null
     return highlightCode(bodyText || ' ', 'json')
-  }, [bodyText, effectiveMode])
+  })()
 
   if (!requestBody) return null
 

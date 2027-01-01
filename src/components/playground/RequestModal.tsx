@@ -1,12 +1,6 @@
 import { useHotkey } from '@tanstack/react-hotkeys'
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReactComponent as WarningCircleIcon } from '#/assets/warning-circle.svg'
 import { ReactComponent as XIcon } from '#/assets/x.svg'
@@ -80,22 +74,16 @@ export function RequestModal({
   onOpenAuthorize
 }: RequestModalProps) {
   const { interpolate, addHistoryEntry, activeEnv } = useEnvironments()
-  const playgroundOptions = useMemo(
-    () => ({
-      interpolate,
-      onRecordHistory: addHistoryEntry
-    }),
-    [interpolate, addHistoryEntry]
-  )
+  const playgroundOptions = ({
+    interpolate,
+    onRecordHistory: addHistoryEntry
+  })
   const pg = usePlayground(api, operation, messages.networkError, proxyUrl, playgroundOptions)
   const { resolvePlaygroundAuth, setCredentials } = useAuth()
   const modalRef = useRef<HTMLDivElement>(null)
   const previousActiveRef = useRef<HTMLElement | null>(null)
 
-  const authOptions = useMemo(
-    () => buildAuthOptions(operation.security, api.securitySchemes),
-    [operation.security, api.securitySchemes]
-  )
+  const authOptions = buildAuthOptions(operation.security, api.securitySchemes)
   const [selectedAuthId, setSelectedAuthId] = useState(authOptions[0]?.id ?? '')
 
   // Track which dropdown is open so Escape closes it before closing the modal
@@ -103,41 +91,35 @@ export function RequestModal({
   const [activeLang, setActiveLang] = useState('curl')
 
   // Body schema field state
-  const activeMedia = useMemo(() => {
+  const activeMedia = (() => {
     if (!operation.requestBody) return null
     return (
       operation.requestBody.content.find((m) => m.contentType === pg.contentType)
       ?? operation.requestBody.content[0]
       ?? null
     )
-  }, [operation.requestBody, pg.contentType])
+  })()
 
-  const bodyProperties = useMemo(
-    () => extractBodyProperties(activeMedia?.schema),
-    [activeMedia]
-  )
+  const bodyProperties = extractBodyProperties(activeMedia?.schema)
 
   const [bodyValues, setBodyValues] = useState<Record<string, string>>({})
   const [includedOptional, setIncludedOptional] = useState<Set<string>>(() => new Set())
 
-  const syncBodyText = useCallback(
-    (nextValues: Record<string, string>, nextIncluded: Set<string>) => {
-      if (bodyProperties.length === 0) return
-      const payload: Record<string, unknown> = {}
-      const fields: Array<{ key: string, value: string }> = []
-      for (const prop of bodyProperties) {
-        if (!prop.required && !nextIncluded.has(prop.name)) continue
-        const raw = nextValues[prop.name] ?? ''
-        payload[prop.name] = parseValueForSchema(raw, prop.schema)
-        fields.push({ key: prop.name, value: raw })
-      }
-      pg.setBodyText(JSON.stringify(payload, null, 2))
-      pg.setFormFields(fields)
-    },
-    [bodyProperties, pg.setBodyText, pg.setFormFields]
-  )
+  const syncBodyText = (nextValues: Record<string, string>, nextIncluded: Set<string>) => {
+    if (bodyProperties.length === 0) return
+    const payload: Record<string, unknown> = {}
+    const fields: Array<{ key: string, value: string }> = []
+    for (const prop of bodyProperties) {
+      if (!prop.required && !nextIncluded.has(prop.name)) continue
+      const raw = nextValues[prop.name] ?? ''
+      payload[prop.name] = parseValueForSchema(raw, prop.schema)
+      fields.push({ key: prop.name, value: raw })
+    }
+    pg.setBodyText(JSON.stringify(payload, null, 2))
+    pg.setFormFields(fields)
+  }
 
-  const resetToExamples = useCallback(() => {
+  const resetToExamples = () => {
     const initialValues: Record<string, string> = {}
     const initialIncluded = new Set<string>()
     for (const prop of bodyProperties) {
@@ -164,22 +146,19 @@ export function RequestModal({
       pg.setBodyText(JSON.stringify(payload, null, 2))
       pg.setFormFields(fields)
     }
-  }, [bodyProperties, pg.setBodyText, pg.setFormFields])
+  }
 
-  const handleRemoveOptional = useCallback(
-    (name: string) => {
-      const nextIncluded = new Set(includedOptional)
-      nextIncluded.delete(name)
-      setIncludedOptional(nextIncluded)
-      setBodyValues((prev) => {
-        const next = { ...prev }
-        delete next[name]
-        syncBodyText(next, nextIncluded)
-        return next
-      })
-    },
-    [includedOptional, syncBodyText]
-  )
+  const handleRemoveOptional = (name: string) => {
+    const nextIncluded = new Set(includedOptional)
+    nextIncluded.delete(name)
+    setIncludedOptional(nextIncluded)
+    setBodyValues((prev) => {
+      const next = { ...prev }
+      delete next[name]
+      syncBodyText(next, nextIncluded)
+      return next
+    })
+  }
 
   useEffect(() => {
     if (!open) return
@@ -222,33 +201,27 @@ export function RequestModal({
     }
   }, [open])
 
-  const handleFieldChange = useCallback(
-    (name: string, value: string) => {
-      setBodyValues((prev) => {
-        const next = { ...prev, [name]: value }
-        syncBodyText(next, includedOptional)
-        return next
-      })
-    },
-    [includedOptional, syncBodyText]
-  )
+  const handleFieldChange = (name: string, value: string) => {
+    setBodyValues((prev) => {
+      const next = { ...prev, [name]: value }
+      syncBodyText(next, includedOptional)
+      return next
+    })
+  }
 
-  const handleIncludeOptional = useCallback(
-    (name: string, defaultValue: string) => {
-      const nextIncluded = new Set(includedOptional)
-      nextIncluded.add(name)
-      setIncludedOptional(nextIncluded)
-      setBodyValues((prev) => {
-        const next = {
-          ...prev,
-          [name]: prev[name] ?? defaultValue
-        }
-        syncBodyText(next, nextIncluded)
-        return next
-      })
-    },
-    [includedOptional, syncBodyText]
-  )
+  const handleIncludeOptional = (name: string, defaultValue: string) => {
+    const nextIncluded = new Set(includedOptional)
+    nextIncluded.add(name)
+    setIncludedOptional(nextIncluded)
+    setBodyValues((prev) => {
+      const next = {
+        ...prev,
+        [name]: prev[name] ?? defaultValue
+      }
+      syncBodyText(next, nextIncluded)
+      return next
+    })
+  }
 
   const resolvedServerUrl = resolveServerUrl(pg.activeServer, pg.serverVars)
 
@@ -266,59 +239,37 @@ export function RequestModal({
     pg.setAuth(hydrated)
   }, [open, operation.id, selectedAuthId, resolvedServerUrl, api.id, api.securitySchemes, authOptions, resolvePlaygroundAuth])
 
-  const handleAuthChange = useCallback(
-    (next: typeof pg.auth) => {
-      pg.setAuth(next)
-      const activeOpt = authOptions.find((o) => o.id === selectedAuthId) ?? authOptions[0]
-      for (const scheme of activeOpt?.schemes ?? []) {
-        if (scheme.type === 'apiKey') {
-          setCredentials(api.id, scheme.name, { apiKeyValue: next.apiKeyValue })
-        } else if (scheme.type === 'http' && scheme.scheme === 'basic') {
-          setCredentials(api.id, scheme.name, {
-            basicUsername: next.basicUsername,
-            basicPassword: next.basicPassword
-          })
-        } else if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') {
-          setCredentials(api.id, scheme.name, { oauthToken: next.oauthToken })
-        } else {
-          setCredentials(api.id, scheme.name, { bearerToken: next.bearerToken })
-        }
+  const handleAuthChange = (next: typeof pg.auth) => {
+    pg.setAuth(next)
+    const activeOpt = authOptions.find((o) => o.id === selectedAuthId) ?? authOptions[0]
+    for (const scheme of activeOpt?.schemes ?? []) {
+      if (scheme.type === 'apiKey') {
+        setCredentials(api.id, scheme.name, { apiKeyValue: next.apiKeyValue })
+      } else if (scheme.type === 'http' && scheme.scheme === 'basic') {
+        setCredentials(api.id, scheme.name, {
+          basicUsername: next.basicUsername,
+          basicPassword: next.basicPassword
+        })
+      } else if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') {
+        setCredentials(api.id, scheme.name, { oauthToken: next.oauthToken })
+      } else {
+        setCredentials(api.id, scheme.name, { bearerToken: next.bearerToken })
       }
-    },
-    [api.id, authOptions, pg, selectedAuthId, setCredentials]
-  )
+    }
+  }
 
-  const pathParams = useMemo(
-    () => operation.parameters.filter((p) => p.in === 'path'),
-    [operation.parameters]
-  )
-  const queryParams = useMemo(
-    () => operation.parameters.filter((p) => p.in === 'query' || p.in === 'querystring'),
-    [operation.parameters]
-  )
-  const headerParams = useMemo(
-    () => operation.parameters.filter((p) => p.in === 'header'),
-    [operation.parameters]
-  )
-  const cookieParams = useMemo(
-    () => operation.parameters.filter((p) => p.in === 'cookie'),
-    [operation.parameters]
-  )
+  const pathParams = operation.parameters.filter((p) => p.in === 'path')
+  const queryParams = operation.parameters.filter((p) => p.in === 'query' || p.in === 'querystring')
+  const headerParams = operation.parameters.filter((p) => p.in === 'header')
+  const cookieParams = operation.parameters.filter((p) => p.in === 'cookie')
 
-  const liveSamples = useMemo(
-    () => buildSnippetsFromRequest(pg.built, operation.method, operation.codeSamples),
-    [pg.built, operation.method, operation.codeSamples]
-  )
+  const liveSamples = buildSnippetsFromRequest(pg.built, operation.method, operation.codeSamples)
 
-  const authDropdownOptions = useMemo(
-    () =>
-      authOptions.map((opt) => ({
-        value: opt.id,
-        label: opt.label,
-        renderLabel: renderAuthOptionLabel(opt.schemeNames)
-      })),
-    [authOptions]
-  )
+  const authDropdownOptions = authOptions.map((opt) => ({
+    value: opt.id,
+    label: opt.label,
+    renderLabel: renderAuthOptionLabel(opt.schemeNames)
+  }))
 
   if (typeof document === 'undefined') return null
 

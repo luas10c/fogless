@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { ReactComponent as EyeIcon } from '#/assets/eye.svg'
 import { ReactComponent as EyeSlashIcon } from '#/assets/eye-slash.svg'
 import { normalizeVarName, useEnvironments } from '#/contexts/environments'
@@ -160,10 +160,10 @@ export function VariableInput({
   onChange
 }: VariableInputProps) {
   const [focused, setFocused] = useState(false)
-  const parts = useMemo(() => {
+  const parts = (() => {
     if (!value || !value.includes('{{')) return null
     return value.split(VAR_TOKEN_SPLIT_RE)
-  }, [value])
+  })()
 
   const hasVars = Boolean(parts && parts.some((p) => VAR_TOKEN_EXTRACT_RE.test(p)))
   const showOverlay = hasVars && type !== 'password'

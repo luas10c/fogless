@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { buildExample } from '../../spec/examples'
 import { highlightCode } from '../../spec/highlight'
 import { Card } from '../primitives/Card'
@@ -27,20 +27,20 @@ export function WebhookExamples({
     ? (requestBody.content.find((m) => m.contentType === contentType)
       ?? requestBody.content[0])
     : null
-  const payload = useMemo(() => {
+  const payload = (() => {
     if (!activeMedia) return null
     return activeMedia.example ?? buildExample(activeMedia.schema) ?? {}
-  }, [activeMedia])
+  })()
   const formatted = payload === null
     ? ''
     : typeof payload === 'string'
       ? payload
       : JSON.stringify(payload, null, 2)
-  const highlighted = useMemo(() => {
+  const highlighted = (() => {
     if (!activeMedia || !formatted) return ''
     const isJson = typeof payload !== 'string' || activeMedia.contentType.includes('json')
     return highlightCode(formatted, isJson ? 'json' : 'plain')
-  }, [activeMedia, formatted, payload])
+  })()
 
   if (!requestBody || !activeMedia) return null
 

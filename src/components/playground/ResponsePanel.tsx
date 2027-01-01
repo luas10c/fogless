@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ReactComponent as CircleNotchIcon } from '#/assets/circle-notch.svg'
 import { cn } from '#/lib/cn'
 import { buildExample } from '../../spec/examples'
@@ -39,13 +39,13 @@ export function ResponsePanel({
     setLiveView('body')
   }, [liveResponse])
 
-  const statuses = useMemo(() => {
+  const statuses = (() => {
     const list = responses.map((r) => r.status)
     if (liveResponse && !list.includes(String(liveResponse.status))) {
       return [String(liveResponse.status), ...list]
     }
     return list
-  }, [responses, liveResponse])
+  })()
 
   const activeStatus = liveResponse && selectedStatus === String(liveResponse.status)
     ? selectedStatus
@@ -54,7 +54,7 @@ export function ResponsePanel({
   const isShowingLive = Boolean(liveResponse && activeStatus === String(liveResponse.status))
   const specResponse = responses.find((r) => r.status === activeStatus)
 
-  const display = useMemo(() => {
+  const display = (() => {
     if (isShowingLive && liveResponse) {
       const text = liveResponse.body || ''
       const html = text
@@ -83,7 +83,7 @@ export function ResponsePanel({
       text,
       html
     }
-  }, [isShowingLive, liveResponse, specResponse])
+  })()
 
   return (
     <section

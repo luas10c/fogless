@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { ReactComponent as CaretDownIcon } from '#/assets/caret-down.svg'
 import { highlightCode } from '../../spec/highlight'
 import type { CodeSample } from '../../types'
@@ -23,10 +22,10 @@ export function CodePanel({
 }: CodePanelProps) {
   const activeSample = samples.find((s) => s.lang === activeLang) ?? samples[0]
 
-  const highlighted = useMemo(() => {
+  const highlighted = (() => {
     if (!activeSample) return ''
     return highlightCode(activeSample.source, activeSample.lang).html
-  }, [activeSample])
+  })()
 
   const options = samples.map((s) => ({
     value: s.lang,

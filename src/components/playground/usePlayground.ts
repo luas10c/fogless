@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { buildExample } from '../../spec/examples'
 import type { NormalizedApiSpec, NormalizedOperation } from '../../types'
 import { buildRequest, resolveServerUrl } from './build-request'
@@ -178,19 +178,15 @@ export function usePlayground(
     }
   })
 
-  const allFieldErrors = useMemo(
-    () =>
-      validateParameters(operation.parameters, {
-        path: pathValues,
-        query: queryValues,
-        querystring: {},
-        header: headerValues,
-        cookie: cookieValues
-      }),
-    [operation.parameters, pathValues, queryValues, headerValues, cookieValues]
-  )
+  const allFieldErrors = validateParameters(operation.parameters, {
+    path: pathValues,
+    query: queryValues,
+    querystring: {},
+    header: headerValues,
+    cookie: cookieValues
+  })
 
-  const fieldErrors = useMemo(() => {
+  const fieldErrors = (() => {
     if (submitted) return allFieldErrors
     const visible: Record<string, string> = {}
     for (const [key, message] of Object.entries(allFieldErrors)) {
@@ -199,15 +195,15 @@ export function usePlayground(
       }
     }
     return visible
-  }, [allFieldErrors, submitted])
+  })()
 
-  const cancel = useCallback(() => {
+  const cancel = () => {
     abortRef.current?.abort()
     abortRef.current = null
     setLoading(false)
-  }, [])
+  }
 
-  const send = useCallback(async () => {
+  const send = async () => {
     setSubmitted(true)
     const invalidKeys = Object.keys(allFieldErrors)
     if (built.missingRequired.length > 0 || invalidKeys.length > 0) {
@@ -401,7 +397,7 @@ export function usePlayground(
       abortRef.current = null
       setLoading(false)
     }
-  }, [allFieldErrors, api.id, built, networkErrorMessage, operation.id, operation.method, operation.path, operation.slug, operation.summary, options, proxyUrl])
+  }
 
   return {
     servers,
