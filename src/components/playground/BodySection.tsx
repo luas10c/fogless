@@ -360,6 +360,7 @@ export function BodySection({
                 included={isIncluded}
                 typeLabel={prop.typeLabel}
                 value={value}
+                inputType={prop.schema.format === 'password' ? 'password' : 'text'}
                 placeholder={isIncluded ? 'Enter value' : (prop.exampleValue || 'Enter value')}
                 onChange={(next) => onFieldChange(prop.name, next, prop.schema)}
                 onInclude={() => onIncludeOptional(prop.name, prop.exampleValue, prop.schema)}

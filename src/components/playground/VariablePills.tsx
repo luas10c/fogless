@@ -160,72 +160,91 @@ export function VariableInput({
   onChange
 }: VariableInputProps) {
   const [focused, setFocused] = useState(false)
+  const [revealed, setRevealed] = useState(false)
   const parts = (() => {
     if (!value || !value.includes('{{')) return null
     return value.split(VAR_TOKEN_SPLIT_RE)
   })()
 
   const hasVars = Boolean(parts && parts.some((p) => VAR_TOKEN_EXTRACT_RE.test(p)))
-  const showOverlay = hasVars && type !== 'password'
+  const isPasswordField = type === 'password'
+  const showOverlay = hasVars
+  const showPasswordToggle = isPasswordField && !hasVars
+  const effectiveInputType = isPasswordField && !hasVars && !revealed ? 'password' : 'text'
 
   return (
-    <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
-      {showOverlay && parts
-        ? (
-            <div
-              aria-hidden={focused}
-              className={cn(
-                'flex w-full items-center overflow-hidden font-mono text-[13px] leading-none whitespace-pre',
-                focused ? 'pointer-events-none' : 'pointer-events-auto z-10'
-              )}
-            >
-              {parts.map((part, idx) => {
-                const match = VAR_TOKEN_EXTRACT_RE.exec(part)
-                if (match && match[1]) {
+    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
+        {showOverlay && parts
+          ? (
+              <div
+                aria-hidden={focused}
+                className={cn(
+                  'flex w-full items-center overflow-hidden font-mono text-[13px] leading-none whitespace-pre',
+                  focused ? 'pointer-events-none' : 'pointer-events-auto z-10'
+                )}
+              >
+                {parts.map((part, idx) => {
+                  const match = VAR_TOKEN_EXTRACT_RE.exec(part)
+                  if (match && match[1]) {
+                    return (
+                      <InlineVariableBadge
+                        key={idx}
+                        raw={part}
+                        name={match[1]}
+                        interactive={!focused}
+                      />
+                    )
+                  }
                   return (
-                    <InlineVariableBadge
-                      key={idx}
-                      raw={part}
-                      name={match[1]}
-                      interactive={!focused}
-                    />
+                    <Fragment key={idx}>
+                      <span className={showActive ? 'text-(--req-fg)' : 'text-(--req-fg-muted)'}>
+                        {part}
+                      </span>
+                    </Fragment>
                   )
-                }
-                return (
-                  <Fragment key={idx}>
-                    <span className={showActive ? 'text-(--req-fg)' : 'text-(--req-fg-muted)'}>
-                      {part}
-                    </span>
-                  </Fragment>
+                })}
+              </div>
+            )
+          : null}
+
+        <input
+          id={id}
+          type={effectiveInputType}
+          value={value}
+          placeholder={placeholder}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChange={(event) => onChange(event.target.value)}
+          spellCheck={false}
+          autoComplete="off"
+          className={cn(
+            'min-w-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-none outline-none placeholder:text-(--req-placeholder)',
+            showOverlay
+              ? 'absolute inset-0 w-full text-transparent caret-(--req-fg)'
+              : cn(
+                  'flex-1',
+                  showActive ? 'text-(--req-fg)' : 'text-(--req-fg-muted)'
                 )
-              })}
-            </div>
+          )}
+        />
+      </div>
+
+      {showPasswordToggle
+        ? (
+            <button
+              type="button"
+              aria-label={revealed ? 'Hide password' : 'Show password'}
+              aria-pressed={revealed}
+              onClick={() => setRevealed((prev) => !prev)}
+              className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-(--req-fg-muted) transition-colors hover:bg-(--req-item-active) hover:text-(--req-fg) focus-visible:outline-1 focus-visible:outline-(--req-accent)"
+            >
+              {revealed
+                ? <EyeSlashIcon width={13} height={13} aria-hidden="true" focusable="false" />
+                : <EyeIcon width={13} height={13} aria-hidden="true" focusable="false" />}
+            </button>
           )
         : null}
-
-      <input
-        id={id}
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onChange={(event) => onChange(event.target.value)}
-        spellCheck={false}
-        autoComplete="off"
-        className={cn(
-          'min-w-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-none outline-none placeholder:text-(--req-placeholder)',
-          showOverlay
-            ? cn(
-                'absolute inset-0 w-full caret-(--req-fg)',
-                focused ? 'text-transparent' : 'text-transparent'
-              )
-            : cn(
-                'flex-1',
-                showActive ? 'text-(--req-fg)' : 'text-(--req-fg-muted)'
-              )
-        )}
-      />
     </div>
   )
 }
