@@ -73,19 +73,13 @@ export function createOpenApiRouter(
       })
     : createBrowserHistory()
 
-  const router = createRouter({
+  return createRouter({
     routeTree,
     history,
     basepath: cleanBase,
     defaultNotFoundComponent: () => null,
     scrollRestoration: false
   })
-
-  // Keep server and client Suspense boundaries aligned during manual SSR hydration.
-  // TanStack Router only sets `router.ssr` automatically inside its own Start/hydrate helpers.
-  router.ssr = { manifest: undefined }
-
-  return router
 }
 
 export type OpenApiRouter = ReturnType<typeof createOpenApiRouter>
