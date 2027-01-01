@@ -1,4 +1,5 @@
 import { useSettings } from '../../contexts/settings'
+import { highlightCode } from '../../spec/highlight'
 import { Card } from '../primitives/Card'
 import { CodeBlock } from '../primitives/CodeBlock'
 import { Select } from '../Select'
@@ -24,7 +25,7 @@ export function ExampleRequest({
   if (samples.length === 0) return null
 
   const active = samples.find((s) => s.lang === snippetLang) ?? samples[0]
-  const code = highlighted[active.lang] ?? active.source
+  const code = highlighted[active.lang] ?? highlightCode(active.source, active.lang)
 
   return (
     <Card>
