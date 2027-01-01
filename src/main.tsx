@@ -1,6 +1,6 @@
 import './globals.css'
 import { createRoot, hydrateRoot } from 'react-dom/client'
-import { App } from './App'
+import { App, createAppRouter } from './App'
 import type { SerializedAppConfig } from './types'
 
 const stateEl = document.getElementById('__OPENAPI_STATE__')
@@ -8,7 +8,10 @@ const rootEl = document.getElementById('openapi-root')
 
 if (stateEl?.textContent && rootEl) {
   const config = JSON.parse(stateEl.textContent) as SerializedAppConfig
-  hydrateRoot(rootEl, <App config={config} />)
+  const router = createAppRouter(config)
+  void router.load().then(() => {
+    hydrateRoot(rootEl, <App config={config} router={router} />)
+  })
 } else if (import.meta.env.DEV && rootEl) {
   // Dev-only fallback when running `npm run dev` without an SSR adapter.
   // Vite tree-shakes this block out of production builds.
