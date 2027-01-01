@@ -2,7 +2,7 @@ import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys'
 import { RouterProvider, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { AuthProvider, useAuth } from './contexts/auth'
 import { DialogsProvider, useDialogs } from './contexts/dialogs'
@@ -58,7 +58,10 @@ export function App({
   config: SerializedAppConfig
   router?: ReturnType<typeof createAppRouter>
 }) {
-  const router = providedRouter ?? createAppRouter(config)
+  const router = useMemo(
+    () => providedRouter ?? createAppRouter(config),
+    [providedRouter, config]
+  )
 
   return <RouterProvider router={router} />
 }
@@ -85,7 +88,7 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
     }
     return config.initialLocale
   })
-  const i18n = createI18nInstance(locale)
+  const i18n = useMemo(() => createI18nInstance(locale), [locale])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const searchTriggerRef = useRef<HTMLButtonElement>(null)
