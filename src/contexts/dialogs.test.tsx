@@ -13,7 +13,7 @@ describe('DialogsProvider', () => {
 
     expect(result.current.hasAnyOpen).toBe(false)
     expect(result.current.isOpen('playground')).toBe(false)
-    expect(result.current.hasLoaded('graph')).toBe(false)
+    expect(result.current.hasLoaded('themeBuilder')).toBe(false)
 
     act(() => {
       result.current.open('playground')

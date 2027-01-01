@@ -19,7 +19,6 @@ export interface OverviewPageProps {
   messages: Messages
   onOpenAuthorize: () => void
   onOpenEnvironments: () => void
-  onOpenGraph?: () => void
   onNavigate: (slug: string) => void
 }
 
@@ -32,7 +31,6 @@ export function OverviewPage({
   messages,
   onOpenAuthorize,
   onOpenEnvironments,
-  onOpenGraph,
   onNavigate
 }: OverviewPageProps) {
   const { activeEnv, interpolate } = useEnvironments()
@@ -73,17 +71,6 @@ export function OverviewPage({
                       ? `Authorized (${authorizedCount})`
                       : 'Authorize'}
                   </span>
-                </button>
-              )
-            : null}
-          {onOpenGraph
-            ? (
-                <button
-                  type="button"
-                  onClick={onOpenGraph}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  Graph
                 </button>
               )
             : null}

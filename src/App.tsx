@@ -26,8 +26,6 @@ import { ModelPage } from './components/operation/ModelPage'
 import { OperationPage } from './components/operation/OperationPage'
 import { Playground } from './components/playground/Playground'
 
-const ApiGraphDialog = lazy(() =>
-  import('./components/layout/ApiGraphDialog').then((m) => ({ default: m.ApiGraphDialog })))
 const ThemeBuilder = lazy(() =>
   import('./components/layout/ThemeBuilder').then((m) => ({ default: m.ThemeBuilder })))
 import type {
@@ -333,7 +331,6 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                           messages={messages}
                           onOpenAuthorize={() => dialogs.open('authorize')}
                           onOpenEnvironments={() => dialogs.open('environments')}
-                          onOpenGraph={() => dialogs.open('graph')}
                           onNavigate={handleNavigate}
                         />
                       )}
@@ -385,19 +382,6 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
                 requiredSchemeNames={activeOp?.security.flat()}
                 onOpenChains={() => dialogs.open('chains')}
               />
-
-              {dialogs.hasLoaded('graph')
-                ? (
-                    <Suspense fallback={null}>
-                      <ApiGraphDialog
-                        open={dialogs.isOpen('graph')}
-                        onClose={() => dialogs.close('graph')}
-                        api={activeApi}
-                        onNavigate={handleNavigate}
-                      />
-                    </Suspense>
-                  )
-                : null}
 
               <EnvironmentsDialog
                 open={dialogs.isOpen('environments')}

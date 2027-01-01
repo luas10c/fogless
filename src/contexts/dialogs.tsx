@@ -5,7 +5,6 @@ export type DialogId =
   | 'settings'
   | 'shortcuts'
   | 'authorize'
-  | 'graph'
   | 'environments'
   | 'chains'
   | 'history'
