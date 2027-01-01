@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type SetStateAction } from 'react'
 import { buildExample } from '../../spec/examples'
 import type { NormalizedApiSpec, NormalizedOperation } from '../../types'
 import { buildRequest, resolveServerUrl } from './build-request'
+import { clearRequestDraft, loadRequestDraft, saveRequestDraft } from './request-drafts'
 import { validateParameters } from './validate'
 
 export interface PlaygroundResponse {
@@ -85,7 +86,7 @@ export function usePlayground(
   const [response, setResponse] = useState<PlaygroundResponse | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
+  const buildDefaults = () => {
     const initialPath: Record<string, string> = {}
     const initialQuery: Record<string, string> = {}
     const initialHeader: Record<string, string> = {}
@@ -100,16 +101,13 @@ export function usePlayground(
       else if (p.in === 'cookie') initialCookie[p.name] = val
     }
 
-    setPathValues(initialPath)
-    setQueryValues(initialQuery)
-    setHeaderValues(initialHeader)
-    setCookieValues(initialCookie)
-
     const firstMedia = operation.requestBody?.content[0]
-    setContentType(firstMedia?.contentType ?? 'application/json')
+    const defaultContentType = firstMedia?.contentType ?? 'application/json'
+    let defaultBodyText = ''
+    let defaultFormFields: Array<{ key: string, value: string }> = [{ key: '', value: '' }]
     if (firstMedia) {
       const ex = firstMedia.example ?? buildExample(firstMedia.schema)
-      setBodyText(ex !== undefined && ex !== null ? JSON.stringify(ex, null, 2) : '')
+      defaultBodyText = ex !== undefined && ex !== null ? JSON.stringify(ex, null, 2) : ''
       if (ex && typeof ex === 'object' && !Array.isArray(ex)) {
         const entries = Object.entries(ex as Record<string, unknown>).map(([key, value]) => ({
           key,
@@ -120,27 +118,162 @@ export function usePlayground(
                 ? JSON.stringify(value)
                 : String(value)
         }))
-        setFormFields(entries.length > 0 ? entries : [{ key: '', value: '' }])
-      } else {
-        setFormFields([{ key: '', value: '' }])
+        defaultFormFields = entries.length > 0 ? entries : [{ key: '', value: '' }]
       }
-    } else {
-      setBodyText('')
-      setFormFields([{ key: '', value: '' }])
     }
 
-    const activeServer = servers[0]
+    const initialServer = servers[0]
     const initialVars: Record<string, string> = {}
-    for (const v of activeServer?.variables ?? []) {
+    for (const v of initialServer?.variables ?? []) {
       initialVars[v.name] = v.default
     }
-    setServerVars(initialVars)
-    setServerIdx(0)
+
+    return {
+      initialPath,
+      initialQuery,
+      initialHeader,
+      initialCookie,
+      defaultContentType,
+      defaultBodyText,
+      defaultFormFields,
+      initialVars
+    }
+  }
+
+  useEffect(() => {
+    const defaults = buildDefaults()
+    const draft = loadRequestDraft(api.id, operation.id)
+
+    setPathValues({ ...defaults.initialPath, ...(draft?.pathValues ?? {}) })
+    setQueryValues({ ...defaults.initialQuery, ...(draft?.queryValues ?? {}) })
+    setHeaderValues({ ...defaults.initialHeader, ...(draft?.headerValues ?? {}) })
+    setCookieValues({ ...defaults.initialCookie, ...(draft?.cookieValues ?? {}) })
+
+    const hasDraftContentType = Boolean(
+      draft?.contentType
+      && operation.requestBody?.content.some((m) => m.contentType === draft.contentType)
+    )
+    setContentType(hasDraftContentType ? draft!.contentType! : defaults.defaultContentType)
+    setBodyText(draft?.bodyText !== undefined ? draft.bodyText : defaults.defaultBodyText)
+    setFormFields(
+      Array.isArray(draft?.formFields) && draft.formFields.length > 0
+        ? draft.formFields
+        : defaults.defaultFormFields
+    )
+
+    const nextServerIdx = typeof draft?.serverIdx === 'number'
+      && draft.serverIdx >= 0
+      && draft.serverIdx < servers.length
+      ? draft.serverIdx
+      : 0
+    const nextServer = servers[nextServerIdx]
+    const nextServerVars: Record<string, string> = {}
+    for (const v of nextServer?.variables ?? []) {
+      nextServerVars[v.name] = v.default
+    }
+    setServerVars({ ...nextServerVars, ...(draft?.serverVars ?? {}) })
+    setServerIdx(nextServerIdx)
     setResponse(null)
     setError(null)
     setValidationErrors([])
     setSubmitted(false)
-  }, [operation.id])
+  }, [api.id, operation.id])
+
+  const resolveNext = <T>(action: SetStateAction<T>, prev: T): T =>
+    typeof action === 'function' ? (action as (p: T) => T)(prev) : action
+
+  const updateServerIdx = (action: SetStateAction<number>) => {
+    setServerIdx((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { serverIdx: next })
+      return next
+    })
+  }
+
+  const updateServerVars = (action: SetStateAction<Record<string, string>>) => {
+    setServerVars((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { serverVars: next })
+      return next
+    })
+  }
+
+  const updatePathValues = (action: SetStateAction<Record<string, string>>) => {
+    setPathValues((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { pathValues: next })
+      return next
+    })
+  }
+
+  const updateQueryValues = (action: SetStateAction<Record<string, string>>) => {
+    setQueryValues((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { queryValues: next })
+      return next
+    })
+  }
+
+  const updateHeaderValues = (action: SetStateAction<Record<string, string>>) => {
+    setHeaderValues((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { headerValues: next })
+      return next
+    })
+  }
+
+  const updateCookieValues = (action: SetStateAction<Record<string, string>>) => {
+    setCookieValues((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { cookieValues: next })
+      return next
+    })
+  }
+
+  const updateContentType = (action: SetStateAction<string>) => {
+    setContentType((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { contentType: next })
+      return next
+    })
+  }
+
+  const updateBodyText = (action: SetStateAction<string>) => {
+    setBodyText((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { bodyText: next })
+      return next
+    })
+  }
+
+  const updateFormFields = (
+    action: SetStateAction<Array<{ key: string, value: string }>>
+  ) => {
+    setFormFields((prev) => {
+      const next = resolveNext(action, prev)
+      saveRequestDraft(api.id, operation.id, { formFields: next })
+      return next
+    })
+  }
+
+  const resetToDefaults = () => {
+    clearRequestDraft(api.id, operation.id)
+    const defaults = buildDefaults()
+    setPathValues(defaults.initialPath)
+    setQueryValues(defaults.initialQuery)
+    setHeaderValues(defaults.initialHeader)
+    setCookieValues(defaults.initialCookie)
+    setContentType(defaults.defaultContentType)
+    setBodyText(defaults.defaultBodyText)
+    setFormFields(defaults.defaultFormFields)
+    setServerVars(defaults.initialVars)
+    setServerIdx(0)
+    setFileFields([])
+    setResponse(null)
+    setError(null)
+    setValidationErrors([])
+    setSubmitted(false)
+  }
 
   const activeServer = servers[serverIdx]
   const resolvedServerUrl = resolveServerUrl(activeServer, serverVars)
@@ -402,24 +535,24 @@ export function usePlayground(
   return {
     servers,
     serverIdx,
-    setServerIdx,
+    setServerIdx: updateServerIdx,
     activeServer,
     serverVars,
-    setServerVars,
+    setServerVars: updateServerVars,
     pathValues,
-    setPathValues,
+    setPathValues: updatePathValues,
     queryValues,
-    setQueryValues,
+    setQueryValues: updateQueryValues,
     headerValues,
-    setHeaderValues,
+    setHeaderValues: updateHeaderValues,
     cookieValues,
-    setCookieValues,
+    setCookieValues: updateCookieValues,
     contentType,
-    setContentType,
+    setContentType: updateContentType,
     bodyText,
-    setBodyText,
+    setBodyText: updateBodyText,
     formFields,
-    setFormFields,
+    setFormFields: updateFormFields,
     fileFields,
     setFileFields,
     auth,
@@ -431,6 +564,7 @@ export function usePlayground(
     response,
     built,
     send,
-    cancel
+    cancel,
+    resetToDefaults
   }
 }

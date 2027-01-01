@@ -13,15 +13,28 @@ export interface ParametersSectionProps {
   parameters: NormalizedParameter[]
   values: Record<string, string>
   onChange: (next: Record<string, string>) => void
+  includedOptional?: Set<string>
+  onIncludedOptionalChange?: (next: Set<string>) => void
 }
 
 export function ParametersSection({
   title,
   parameters,
   values,
-  onChange
+  onChange,
+  includedOptional: controlledIncluded,
+  onIncludedOptionalChange
 }: ParametersSectionProps) {
-  const [includedOptional, setIncludedOptional] = useState<Set<string>>(() => new Set())
+  const [internalIncluded, setInternalIncluded] = useState<Set<string>>(() => new Set())
+  const includedOptional = controlledIncluded ?? internalIncluded
+  const setIncludedOptional = (updater: (prev: Set<string>) => Set<string>) => {
+    const next = updater(includedOptional)
+    if (onIncludedOptionalChange) {
+      onIncludedOptionalChange(next)
+    } else {
+      setInternalIncluded(next)
+    }
+  }
 
   if (parameters.length === 0) return null
 

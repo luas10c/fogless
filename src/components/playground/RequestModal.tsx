@@ -24,6 +24,7 @@ import { ResponsePanel } from './ResponsePanel'
 import { SendButton } from './SendButton'
 import { UrlBar } from './UrlBar'
 import { resolveServerUrl } from './build-request'
+import { loadRequestDraft, saveRequestDraft } from './request-drafts'
 import { usePlayground } from './usePlayground'
 
 export interface RequestModalProps {
@@ -104,6 +105,8 @@ export function RequestModal({
 
   const [bodyValues, setBodyValues] = useState<Record<string, string>>({})
   const [includedOptional, setIncludedOptional] = useState<Set<string>>(() => new Set())
+  const [includedParams, setIncludedParams] = useState<Set<string>>(() => new Set())
+  const [bodyEditorMode, setBodyEditorMode] = useState<'form' | 'json'>('form')
 
   const syncBodyText = (nextValues: Record<string, string>, nextIncluded: Set<string>) => {
     if (bodyProperties.length === 0) return
@@ -119,9 +122,18 @@ export function RequestModal({
     pg.setFormFields(fields)
   }
 
-  const resetToExamples = () => {
+  const handleIncludedParamsChange = (next: Set<string>) => {
+    setIncludedParams(next)
+    saveRequestDraft(api.id, operation.id, { includedParams: Array.from(next) })
+  }
+
+  const handleBodyEditorModeChange = (next: 'form' | 'json') => {
+    setBodyEditorMode(next)
+    saveRequestDraft(api.id, operation.id, { bodyEditorMode: next })
+  }
+
+  const buildExampleBodyValues = () => {
     const initialValues: Record<string, string> = {}
-    const initialIncluded = new Set<string>()
     for (const prop of bodyProperties) {
       if (prop.required) {
         const ex = buildExample(prop.schema)
@@ -132,19 +144,71 @@ export function RequestModal({
             : String(ex)
       }
     }
+    return initialValues
+  }
+
+  const resetToExamples = () => {
+    pg.resetToDefaults()
+    const initialValues = buildExampleBodyValues()
     setBodyValues(initialValues)
-    setIncludedOptional(initialIncluded)
-    if (bodyProperties.length > 0) {
-      const payload: Record<string, unknown> = {}
-      const fields: Array<{ key: string, value: string }> = []
-      for (const prop of bodyProperties) {
-        if (!prop.required) continue
-        const raw = initialValues[prop.name] ?? ''
-        payload[prop.name] = parseValueForSchema(raw, prop.schema)
-        fields.push({ key: prop.name, value: raw })
+    setIncludedOptional(new Set())
+    setIncludedParams(new Set())
+    setBodyEditorMode('form')
+  }
+
+  const hydrateDraftBody = () => {
+    const draft = loadRequestDraft(api.id, operation.id)
+    const defaultValues = buildExampleBodyValues()
+    const nextIncludedParams = new Set<string>(draft?.includedParams ?? [])
+    // Also ensure any optional param that already has a saved value is shown as included
+    for (const p of operation.parameters) {
+      if (p.required) continue
+      const savedMap = p.in === 'query' || p.in === 'querystring'
+        ? draft?.queryValues
+        : p.in === 'header'
+          ? draft?.headerValues
+          : p.in === 'cookie'
+            ? draft?.cookieValues
+            : undefined
+      if (savedMap && savedMap[p.name] !== undefined && savedMap[p.name] !== '') {
+        nextIncludedParams.add(`${p.in}:${p.name}`)
       }
-      pg.setBodyText(JSON.stringify(payload, null, 2))
-      pg.setFormFields(fields)
+    }
+    setIncludedParams(nextIncludedParams)
+    setBodyEditorMode(draft?.bodyEditorMode ?? 'form')
+
+    if (draft?.bodyValues) {
+      setBodyValues({ ...defaultValues, ...draft.bodyValues })
+      setIncludedOptional(new Set(draft.includedOptionalBody ?? []))
+    } else if (draft?.bodyText !== undefined && bodyProperties.length > 0) {
+      try {
+        const parsed = JSON.parse(draft.bodyText) as unknown
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const obj = parsed as Record<string, unknown>
+          const nextValues: Record<string, string> = { ...defaultValues }
+          const nextIncluded = new Set<string>()
+          for (const prop of bodyProperties) {
+            if (!(prop.name in obj)) continue
+            const raw = obj[prop.name]
+            nextValues[prop.name] = raw === null || raw === undefined
+              ? ''
+              : typeof raw === 'object'
+                ? JSON.stringify(raw)
+                : String(raw)
+            if (!prop.required) nextIncluded.add(prop.name)
+          }
+          setBodyValues(nextValues)
+          setIncludedOptional(nextIncluded)
+          return
+        }
+      } catch {
+        // Fall through to defaults when raw bodyText isn't valid JSON (e.g. template expression)
+      }
+      setBodyValues(defaultValues)
+      setIncludedOptional(new Set())
+    } else {
+      setBodyValues(defaultValues)
+      setIncludedOptional(new Set())
     }
   }
 
@@ -156,6 +220,10 @@ export function RequestModal({
       const next = { ...prev }
       delete next[name]
       syncBodyText(next, nextIncluded)
+      saveRequestDraft(api.id, operation.id, {
+        bodyValues: next,
+        includedOptionalBody: Array.from(nextIncluded)
+      })
       return next
     })
   }
@@ -164,8 +232,8 @@ export function RequestModal({
     if (!open) return
     setSelectedAuthId(authOptions[0]?.id ?? '')
     setOpenMenu(null)
-    resetToExamples()
-  }, [open, operation.id])
+    hydrateDraftBody()
+  }, [open, api.id, operation.id])
 
   useHotkey(
     'Mod+Enter',
@@ -205,6 +273,10 @@ export function RequestModal({
     setBodyValues((prev) => {
       const next = { ...prev, [name]: value }
       syncBodyText(next, includedOptional)
+      saveRequestDraft(api.id, operation.id, {
+        bodyValues: next,
+        includedOptionalBody: Array.from(includedOptional)
+      })
       return next
     })
   }
@@ -219,6 +291,10 @@ export function RequestModal({
         [name]: prev[name] ?? defaultValue
       }
       syncBodyText(next, nextIncluded)
+      saveRequestDraft(api.id, operation.id, {
+        bodyValues: next,
+        includedOptionalBody: Array.from(nextIncluded)
+      })
       return next
     })
   }
@@ -428,24 +504,32 @@ export function RequestModal({
                         parameters={pathParams}
                         values={pg.pathValues}
                         onChange={pg.setPathValues}
+                        includedOptional={includedParams}
+                        onIncludedOptionalChange={handleIncludedParamsChange}
                       />
                       <ParametersSection
                         title={messages.queryParams}
                         parameters={queryParams}
                         values={pg.queryValues}
                         onChange={pg.setQueryValues}
+                        includedOptional={includedParams}
+                        onIncludedOptionalChange={handleIncludedParamsChange}
                       />
                       <ParametersSection
                         title={messages.headerParams}
                         parameters={headerParams}
                         values={pg.headerValues}
                         onChange={pg.setHeaderValues}
+                        includedOptional={includedParams}
+                        onIncludedOptionalChange={handleIncludedParamsChange}
                       />
                       <ParametersSection
                         title={messages.cookieParams}
                         parameters={cookieParams}
                         values={pg.cookieValues}
                         onChange={pg.setCookieValues}
+                        includedOptional={includedParams}
+                        onIncludedOptionalChange={handleIncludedParamsChange}
                       />
                       <BodySection
                         title={messages.body}
@@ -466,6 +550,8 @@ export function RequestModal({
                         onBodyTextChange={pg.setBodyText}
                         fileFields={pg.fileFields}
                         onFileFieldsChange={pg.setFileFields}
+                        editorMode={bodyEditorMode}
+                        onEditorModeChange={handleBodyEditorModeChange}
                       />
                     </div>
                   </Scrollable>

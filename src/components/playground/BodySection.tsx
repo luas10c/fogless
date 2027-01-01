@@ -173,6 +173,8 @@ export interface BodySectionProps {
   onBodyTextChange: (next: string) => void
   fileFields?: FileFieldEntry[]
   onFileFieldsChange?: (next: FileFieldEntry[]) => void
+  editorMode?: 'form' | 'json'
+  onEditorModeChange?: (next: 'form' | 'json') => void
 }
 
 export function BodySection({
@@ -190,7 +192,9 @@ export function BodySection({
   bodyText,
   onBodyTextChange,
   fileFields = [],
-  onFileFieldsChange
+  onFileFieldsChange,
+  editorMode: controlledEditorMode,
+  onEditorModeChange
 }: BodySectionProps) {
   const types = (() => {
     if (!requestBody) return []
@@ -211,7 +215,15 @@ export function BodySection({
   const isMultipart = contentType.includes('multipart/form-data') || contentType.includes('application/form-data')
   const isUrlEncoded = contentType.includes('application/x-www-form-urlencoded')
   const showModeTabs = !isMultipart && !isUrlEncoded && properties.length > 0
-  const [editorMode, setEditorMode] = useState<'form' | 'json'>('form')
+  const [internalEditorMode, setInternalEditorMode] = useState<'form' | 'json'>('form')
+  const editorMode = controlledEditorMode ?? internalEditorMode
+  const setEditorMode = (next: 'form' | 'json') => {
+    if (onEditorModeChange) {
+      onEditorModeChange(next)
+    } else {
+      setInternalEditorMode(next)
+    }
+  }
   const effectiveMode = showModeTabs
     ? editorMode
     : (isMultipart || isUrlEncoded || properties.length > 0 ? 'form' : 'json')
