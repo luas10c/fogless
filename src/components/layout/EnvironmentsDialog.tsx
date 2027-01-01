@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ReactComponent as EyeIcon } from '#/assets/eye.svg'
-import { ReactComponent as EyeSlashIcon } from '#/assets/eye-slash.svg'
 import { ReactComponent as PencilSimpleIcon } from '#/assets/pencil-simple.svg'
 import { ReactComponent as PlusIcon } from '#/assets/plus.svg'
 import { ReactComponent as TrashIcon } from '#/assets/trash.svg'
@@ -14,6 +12,7 @@ import { Dialog } from '../primitives/Dialog'
 import { IconButton } from '../primitives/IconButton'
 import { Input } from '../primitives/Input'
 import { Scrollable } from '../primitives/Scrollable'
+import { SecretField } from '../primitives/SecretField'
 
 export interface EnvironmentsDialogProps {
   open: boolean
@@ -368,12 +367,22 @@ export function EnvironmentsDialog({
                             onChange={(e) =>
                               handleUpdateVariable(idx, { key: e.target.value })}
                           />
-                          <div className="relative flex min-w-0 items-center">
-                            <Input
-                              type={isSecret ? 'password' : 'text'}
+                          <SecretField.Root
+                            visible={!isSecret}
+                            onVisibleChange={(nextVisible) => {
+                              setRevealWhileEditing((prev) => {
+                                const next = new Set(prev)
+                                next.delete(idx)
+                                return next
+                              })
+                              handleUpdateVariable(idx, { secret: !nextVisible })
+                            }}
+                            className="h-8 min-w-0 rounded-control"
+                          >
+                            <SecretField.Input
                               value={variable.value}
                               placeholder="Enter value"
-                              className="h-8 min-w-0 pr-8 font-mono text-xs"
+                              className="px-2.5 font-mono text-xs"
                               onFocus={() => {
                                 if (!variable.value) {
                                   setRevealWhileEditing((prev) => {
@@ -395,24 +404,12 @@ export function EnvironmentsDialog({
                               onChange={(e) =>
                                 handleUpdateVariable(idx, { value: e.target.value })}
                             />
-                            <IconButton
-                              label={isSecret ? 'Show value' : 'Hide value'}
-                              size="sm"
-                              onClick={() => {
-                                setRevealWhileEditing((prev) => {
-                                  const next = new Set(prev)
-                                  next.delete(idx)
-                                  return next
-                                })
-                                handleUpdateVariable(idx, { secret: !isSecret })
-                              }}
-                              className="absolute right-0.5 size-7 text-muted hover:text-foreground"
-                            >
-                              {isSecret
-                                ? <EyeIcon width={14} height={14} aria-hidden="true" focusable="false" />
-                                : <EyeSlashIcon width={14} height={14} aria-hidden="true" focusable="false" />}
-                            </IconButton>
-                          </div>
+                            <SecretField.Toggle
+                              showLabel="Show value"
+                              hideLabel="Hide value"
+                              className="me-0.5 size-6.5"
+                            />
+                          </SecretField.Root>
                         </div>
                       )
                     }}
