@@ -1,6 +1,6 @@
 import { useHotkey } from '@tanstack/react-hotkeys'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReactComponent as WarningCircleIcon } from '#/assets/warning-circle.svg'
 import { ReactComponent as XIcon } from '#/assets/x.svg'
@@ -82,7 +82,10 @@ export function RequestModal({
   const modalRef = useRef<HTMLDivElement>(null)
   const previousActiveRef = useRef<HTMLElement | null>(null)
 
-  const authOptions = buildAuthOptions(operation.security, api.securitySchemes)
+  const authOptions = useMemo(
+    () => buildAuthOptions(operation.security, api.securitySchemes),
+    [operation.security, api.securitySchemes]
+  )
   const [selectedAuthId, setSelectedAuthId] = useState(authOptions[0]?.id ?? '')
 
   // Track which dropdown is open so Escape closes it before closing the modal
