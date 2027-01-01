@@ -431,7 +431,7 @@ export function createOpenAPIHandler(
       ...(options.stylesheets ?? [])
     ]
 
-    const html = render({
+    const html = await render({
       config,
       pageTitle,
       description,
