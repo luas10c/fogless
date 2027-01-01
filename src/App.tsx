@@ -37,8 +37,8 @@ import type {
 
 const LOCALE_STORAGE_KEY = 'locale'
 
-export function App({ config }: { config: SerializedAppConfig }) {
-  const router = createOpenApiRouter(config, () => (
+export function createAppRouter(config: SerializedAppConfig) {
+  return createOpenApiRouter(config, () => (
     <NuqsAdapter>
       <AuthProvider>
         <EnvironmentsProvider>
@@ -49,6 +49,16 @@ export function App({ config }: { config: SerializedAppConfig }) {
       </AuthProvider>
     </NuqsAdapter>
   ))
+}
+
+export function App({
+  config,
+  router: providedRouter
+}: {
+  config: SerializedAppConfig
+  router?: ReturnType<typeof createAppRouter>
+}) {
+  const router = providedRouter ?? createAppRouter(config)
 
   return <RouterProvider router={router} />
 }
