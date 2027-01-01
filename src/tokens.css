@@ -1,0 +1,254 @@
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant expanded (&:where([aria-expanded="true"]));
+@custom-variant selected (&:where([aria-selected="true"], [aria-current="page"]));
+@custom-variant checked (&:where([aria-checked="true"]));
+
+:root {
+  --openapi-sidebar: hsl(0, 0%, 94.7%);
+  --openapi-panel: hsl(0, 0%, 96%);
+  --openapi-card: hsl(0, 0%, 94.7%);
+  --openapi-card-elevated: hsl(0, 0%, 98%);
+  --openapi-secondary: hsl(0, 0%, 93.1%);
+  --openapi-border: hsla(0, 0%, 80%, 0.5);
+  --openapi-border-strong: hsl(0, 0%, 63.9%);
+  --openapi-hover: rgba(0, 0, 0, 0.06);
+  --openapi-fg: hsl(0, 0%, 3.9%);
+  --openapi-fg-muted: hsl(0, 0%, 39%);
+  --openapi-accent: hsl(41, 100%, 40%);
+  --openapi-accent-fg: hsl(0, 0%, 98%);
+  --openapi-accent-soft: hsla(41, 100%, 40%, 0.1);
+  --openapi-code-bg: hsl(0, 0%, 98%);
+  --openapi-overlay: hsla(0, 0%, 4%, 0.45);
+  --openapi-ring: hsl(0, 0%, 63.9%);
+  --openapi-get: #16a34a;
+  --openapi-get-soft: rgba(22, 163, 74, 0.12);
+  --openapi-head: #16a34a;
+  --openapi-head-soft: rgba(22, 163, 74, 0.12);
+  --openapi-query: #0891b2;
+  --openapi-query-soft: rgba(8, 145, 178, 0.12);
+  --openapi-post: #2563eb;
+  --openapi-post-soft: rgba(37, 99, 235, 0.12);
+  --openapi-put: #ca8a04;
+  --openapi-put-soft: rgba(202, 138, 4, 0.12);
+  --openapi-patch: #ea580c;
+  --openapi-patch-soft: rgba(234, 88, 12, 0.12);
+  --openapi-delete: #dc2626;
+  --openapi-delete-soft: rgba(220, 38, 38, 0.12);
+  --openapi-options: #52525b;
+  --openapi-options-soft: rgba(82, 82, 91, 0.12);
+  --openapi-danger: #dc2626;
+  --openapi-danger-soft: rgba(220, 38, 38, 0.12);
+  --openapi-hl-key: #0550ae;
+  --openapi-hl-string: #0a3069;
+  --openapi-hl-number: #0550ae;
+  --openapi-hl-boolean: #cf222e;
+  --openapi-hl-null: #6e7781;
+  --openapi-hl-keyword: #cf222e;
+  --openapi-hl-comment: #6e7781;
+  --openapi-hl-punct: #24292f;
+}
+
+.dark {
+  --openapi-sidebar: hsl(0, 0%, 9.8%);
+  --openapi-panel: hsl(0, 0%, 7.04%);
+  --openapi-card: hsl(0, 0%, 9.8%);
+  --openapi-card-elevated: hsl(0, 0%, 11.6%);
+  --openapi-secondary: hsl(0, 0%, 12.9%);
+  --openapi-border: hsla(0, 0%, 40%, 0.2);
+  --openapi-border-strong: hsla(0, 0%, 40.9%, 0.45);
+  --openapi-hover: #6868684d;
+  --openapi-fg: #ebebeb;
+  --openapi-fg-muted: #b8b8b8cc;
+  --openapi-accent: #fff383;
+  --openapi-accent-fg: #171717;
+  --openapi-accent-soft: rgba(255, 243, 131, 0.1);
+  --openapi-code-bg: #191919;
+  --openapi-overlay: rgba(0, 0, 0, 0.65);
+  --openapi-ring: #8c8c8c;
+  --openapi-get: oklch(0.792 0.209 151.711);
+  --openapi-get-soft: oklch(0.792 0.209 151.711 / 0.14);
+  --openapi-head: oklch(0.792 0.209 151.711);
+  --openapi-head-soft: oklch(0.792 0.209 151.711 / 0.14);
+  --openapi-query: oklch(0.789 0.154 211.53);
+  --openapi-query-soft: oklch(0.789 0.154 211.53 / 0.14);
+  --openapi-post: oklch(0.707 0.165 254.624);
+  --openapi-post-soft: oklch(0.707 0.165 254.624 / 0.14);
+  --openapi-put: oklch(0.852 0.199 91.936);
+  --openapi-put-soft: oklch(0.852 0.199 91.936 / 0.14);
+  --openapi-patch: oklch(0.75 0.183 55.934);
+  --openapi-patch-soft: oklch(0.75 0.183 55.934 / 0.14);
+  --openapi-delete: oklch(0.704 0.191 22.216);
+  --openapi-delete-soft: oklch(0.704 0.191 22.216 / 0.14);
+  --openapi-options: #a1a1aa;
+  --openapi-options-soft: rgba(161, 161, 170, 0.14);
+  --openapi-danger: oklch(0.704 0.191 22.216);
+  --openapi-danger-soft: oklch(0.704 0.191 22.216 / 0.14);
+  --openapi-hl-key: #ffc799;
+  --openapi-hl-string: #99ffe4;
+  --openapi-hl-number: #ffc799;
+  --openapi-hl-boolean: #ff8080;
+  --openapi-hl-null: #a0a0a0;
+  --openapi-hl-keyword: #ffc799;
+  --openapi-hl-comment: #8b8b8b;
+  --openapi-hl-punct: #a0a0a0;
+}
+
+:root {
+  --req-backdrop: rgba(15, 23, 42, 0.35);
+  --req-bg: var(--openapi-panel);
+  --req-surface: var(--openapi-card);
+  --req-modal-border: var(--openapi-border-strong);
+  --req-border: var(--openapi-border);
+  --req-dropdown: var(--openapi-card-elevated);
+  --req-chip: var(--openapi-secondary);
+  --req-rail: var(--openapi-secondary);
+  --req-item-active: var(--openapi-hover);
+  --req-tab-active: var(--openapi-card-elevated);
+  --req-fg: var(--openapi-fg);
+  --req-fg-secondary: var(--openapi-fg-muted);
+  --req-fg-muted: var(--openapi-fg-muted);
+  --req-placeholder: var(--openapi-border-strong);
+  --req-accent: var(--openapi-accent);
+  --req-send-bg: var(--openapi-accent);
+  --req-send-fg: var(--openapi-accent-fg);
+  --req-send-kbd: color-mix(in srgb, var(--openapi-accent-fg) 65%, transparent);
+  --req-code-string: var(--openapi-hl-string);
+  --req-code-number: var(--openapi-hl-number);
+  --req-required: var(--openapi-danger);
+}
+
+.dark {
+  --req-backdrop: rgba(8, 9, 9, 0.55);
+  --req-bg: #0e0f0f;
+  --req-surface: #131415;
+  --req-modal-border: #20201d;
+  --req-border: #242422;
+  --req-dropdown: #171819;
+  --req-chip: #191b1c;
+  --req-rail: #191b1c;
+  --req-item-active: #282b2c;
+  --req-tab-active: #292d2f;
+  --req-fg: #dbd8d4;
+  --req-fg-secondary: #9a958e;
+  --req-fg-muted: #74716c;
+  --req-placeholder: #43413f;
+  --req-accent: var(--openapi-accent);
+  --req-send-bg: var(--openapi-accent);
+  --req-send-fg: var(--openapi-accent-fg);
+  --req-send-kbd: color-mix(in srgb, var(--openapi-accent-fg) 65%, transparent);
+  --req-code-string: #85ffdf;
+  --req-code-number: #ffbc85;
+  --req-required: #ff6063;
+}
+
+.req-code .th-container .th-code {
+  margin: 0;
+  padding: 0;
+  min-width: 100%;
+  width: max-content;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18.6px;
+  color: var(--req-fg);
+  background: transparent;
+}
+
+.req-code .th-token.th-string,
+.req-code .th-token.th-char,
+.req-code .th-token.th-regex,
+.req-code .th-token.th-template {
+  color: var(--req-code-string);
+}
+
+.req-code .th-token.th-number {
+  color: var(--req-code-number);
+}
+
+.req-code .th-token.th-property,
+.req-code .th-token.th-attr,
+.req-code .th-token.th-attribute,
+.req-code .th-token.th-key {
+  color: var(--req-fg);
+}
+
+.req-code .th-token.th-boolean,
+.req-code .th-token.th-null,
+.req-code .th-token.th-literal {
+  color: var(--req-code-number);
+}
+
+.req-code .th-token.th-punctuation {
+  color: var(--req-fg-secondary);
+}
+
+.req-code .th-token.th-keyword,
+.req-code .th-token.th-command,
+.req-code .th-token.th-operator,
+.req-code .th-token.th-tag {
+  color: var(--req-fg);
+}
+
+@theme inline {
+  --color-sidebar: var(--openapi-sidebar);
+  --color-panel: var(--openapi-panel);
+  --color-card: var(--openapi-card);
+  --color-card-elevated: var(--openapi-card-elevated);
+  --color-secondary: var(--openapi-secondary);
+  --color-border: var(--openapi-border);
+  --color-border-strong: var(--openapi-border-strong);
+  --color-hover: var(--openapi-hover);
+  --color-foreground: var(--openapi-fg);
+  --color-muted: var(--openapi-fg-muted);
+  --color-accent: var(--openapi-accent);
+  --color-accent-foreground: var(--openapi-accent-fg);
+  --color-accent-soft: var(--openapi-accent-soft);
+  --color-primary: var(--openapi-accent);
+  --color-primary-foreground: var(--openapi-accent-fg);
+  --color-code: var(--openapi-code-bg);
+  --color-overlay: var(--openapi-overlay);
+  --color-ring: var(--openapi-ring);
+  --color-method-get: var(--openapi-get);
+  --color-method-get-soft: var(--openapi-get-soft);
+  --color-method-head: var(--openapi-head);
+  --color-method-head-soft: var(--openapi-head-soft);
+  --color-method-query: var(--openapi-query);
+  --color-method-query-soft: var(--openapi-query-soft);
+  --color-method-post: var(--openapi-post);
+  --color-method-post-soft: var(--openapi-post-soft);
+  --color-method-put: var(--openapi-put);
+  --color-method-put-soft: var(--openapi-put-soft);
+  --color-method-patch: var(--openapi-patch);
+  --color-method-patch-soft: var(--openapi-patch-soft);
+  --color-method-delete: var(--openapi-delete);
+  --color-method-delete-soft: var(--openapi-delete-soft);
+  --color-method-options: var(--openapi-options);
+  --color-method-options-soft: var(--openapi-options-soft);
+  --color-danger: var(--openapi-danger);
+  --color-danger-soft: var(--openapi-danger-soft);
+  --color-hl-key: var(--openapi-hl-key);
+  --color-hl-string: var(--openapi-hl-string);
+  --color-hl-number: var(--openapi-hl-number);
+  --color-hl-boolean: var(--openapi-hl-boolean);
+  --color-hl-null: var(--openapi-hl-null);
+  --color-hl-keyword: var(--openapi-hl-keyword);
+  --color-hl-comment: var(--openapi-hl-comment);
+  --color-hl-punct: var(--openapi-hl-punct);
+}
+
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --spacing-sidebar: 16.75rem;
+  --spacing-topbar: 3.5rem;
+  --spacing-examples: 25rem;
+  --spacing-doc-gap: 1.5rem;
+  --container-page: 75rem;
+  --container-doc: 48.5rem;
+  --container-dialog: 42rem;
+  --container-playground: 80rem;
+  --radius-card: 0.75rem;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.75rem;
+  --height-playground: 52rem;
+  --height-textarea: 13rem;
+}
