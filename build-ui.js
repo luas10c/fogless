@@ -4,6 +4,7 @@ import {
   mkdir,
   readdir,
   readFile,
+  rm,
   writeFile
 } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
@@ -100,6 +101,8 @@ async function writeNormalizedManifest() {
     JSON.stringify(manifest, null, 2),
     'utf8'
   )
+
+  await rm(resolve(assetsDir, '.vite'), { recursive: true, force: true })
 
   if (manifest.css) {
     const builtCssPath = resolve(assetsDir, manifest.css)
