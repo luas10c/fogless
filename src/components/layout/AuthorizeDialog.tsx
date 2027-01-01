@@ -22,7 +22,6 @@ export interface AuthorizeDialogProps {
   open: boolean
   onClose: () => void
   api: NormalizedApiSpec
-  proxyUrl?: string
   requiredSchemeNames?: string[]
   onOpenChains?: () => void
 }
@@ -62,7 +61,6 @@ export function AuthorizeDialog({
   open,
   onClose,
   api,
-  proxyUrl,
   requiredSchemeNames,
   onOpenChains
 }: AuthorizeDialogProps) {
@@ -387,7 +385,6 @@ export function AuthorizeDialog({
                                           apiId={api.id}
                                           scope={scope}
                                           scheme={scheme}
-                                          proxyUrl={proxyUrl}
                                         />
                                       )
                                     : scheme.type === 'openIdConnect'

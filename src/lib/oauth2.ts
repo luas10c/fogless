@@ -68,8 +68,7 @@ export function tryHandleOAuthCallback(): boolean {
 
 async function postTokenRequest(
   tokenUrl: string,
-  params: URLSearchParams,
-  proxyUrl?: string
+  params: URLSearchParams
 ): Promise<OAuthTokenResult> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/x-www-form-urlencoded',
@@ -77,22 +76,11 @@ async function postTokenRequest(
   }
   const body = params.toString()
 
-  const res = proxyUrl
-    ? await fetch(proxyUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: tokenUrl,
-          method: 'POST',
-          headers,
-          body
-        })
-      })
-    : await fetch(tokenUrl, {
-        method: 'POST',
-        headers,
-        body
-      })
+  const res = await fetch(tokenUrl, {
+    method: 'POST',
+    headers,
+    body
+  })
 
   const text = await res.text()
   let parsed: Record<string, unknown>
@@ -106,27 +94,7 @@ async function postTokenRequest(
     )
   }
 
-  // Unwrap proxy response shape if present
-  if (proxyUrl && typeof parsed.body === 'string' && typeof parsed.status === 'number') {
-    const innerStatus = parsed.status
-    let inner: Record<string, unknown>
-    try {
-      inner = JSON.parse(parsed.body) as Record<string, unknown>
-    } catch {
-      throw new Error(
-        `Token request failed (${innerStatus}): ${parsed.body.slice(0, 200)}`
-      )
-    }
-    if (innerStatus >= 400) {
-      const msg = typeof inner.error_description === 'string'
-        ? inner.error_description
-        : typeof inner.error === 'string'
-          ? inner.error
-          : `HTTP ${innerStatus}`
-      throw new Error(`OAuth2 token error: ${msg}`)
-    }
-    parsed = inner
-  } else if (!res.ok) {
+  if (!res.ok) {
     const msg = typeof parsed.error_description === 'string'
       ? parsed.error_description
       : typeof parsed.error === 'string'
@@ -154,7 +122,6 @@ export async function requestClientCredentialsToken(options: {
   clientId: string
   clientSecret?: string
   scopes?: string[]
-  proxyUrl?: string
 }): Promise<OAuthTokenResult> {
   const params = new URLSearchParams()
   params.set('grant_type', 'client_credentials')
@@ -163,7 +130,7 @@ export async function requestClientCredentialsToken(options: {
   if (options.scopes && options.scopes.length > 0) {
     params.set('scope', options.scopes.join(' '))
   }
-  return postTokenRequest(options.tokenUrl, params, options.proxyUrl)
+  return postTokenRequest(options.tokenUrl, params)
 }
 
 export async function requestPasswordToken(options: {
@@ -173,7 +140,6 @@ export async function requestPasswordToken(options: {
   username: string
   password: string
   scopes?: string[]
-  proxyUrl?: string
 }): Promise<OAuthTokenResult> {
   const params = new URLSearchParams()
   params.set('grant_type', 'password')
@@ -184,7 +150,7 @@ export async function requestPasswordToken(options: {
   if (options.scopes && options.scopes.length > 0) {
     params.set('scope', options.scopes.join(' '))
   }
-  return postTokenRequest(options.tokenUrl, params, options.proxyUrl)
+  return postTokenRequest(options.tokenUrl, params)
 }
 
 export interface DeviceAuthorizationResponse {
@@ -200,7 +166,6 @@ export async function requestDeviceAuthorization(options: {
   deviceAuthorizationUrl: string
   clientId: string
   scopes?: string[]
-  proxyUrl?: string
 }): Promise<DeviceAuthorizationResponse> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/x-www-form-urlencoded',
@@ -213,31 +178,15 @@ export async function requestDeviceAuthorization(options: {
   }
   const body = params.toString()
 
-  const res = options.proxyUrl
-    ? await fetch(options.proxyUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: options.deviceAuthorizationUrl,
-          method: 'POST',
-          headers,
-          body
-        })
-      })
-    : await fetch(options.deviceAuthorizationUrl, {
-        method: 'POST',
-        headers,
-        body
-      })
+  const res = await fetch(options.deviceAuthorizationUrl, {
+    method: 'POST',
+    headers,
+    body
+  })
 
   const text = await res.text()
-  let parsed = JSON.parse(text) as Record<string, unknown>
-  if (options.proxyUrl && typeof parsed.body === 'string' && typeof parsed.status === 'number') {
-    if (parsed.status >= 400) {
-      throw new Error(`Device authorization failed (${parsed.status})`)
-    }
-    parsed = JSON.parse(parsed.body) as Record<string, unknown>
-  } else if (!res.ok) {
+  const parsed = JSON.parse(text) as Record<string, unknown>
+  if (!res.ok) {
     throw new Error(`Device authorization failed (${res.status})`)
   }
 
@@ -264,13 +213,12 @@ export async function requestDeviceToken(options: {
   tokenUrl: string
   clientId: string
   deviceCode: string
-  proxyUrl?: string
 }): Promise<OAuthTokenResult> {
   const params = new URLSearchParams()
   params.set('grant_type', 'urn:ietf:params:oauth:grant-type:device_code')
   params.set('client_id', options.clientId)
   params.set('device_code', options.deviceCode)
-  return postTokenRequest(options.tokenUrl, params, options.proxyUrl)
+  return postTokenRequest(options.tokenUrl, params)
 }
 
 function openAuthPopup(url: string, state: string): Promise<Record<string, string>> {
@@ -331,7 +279,6 @@ export async function runAuthorizationCodePkceFlow(options: {
   clientSecret?: string
   redirectUri: string
   scopes?: string[]
-  proxyUrl?: string
 }): Promise<OAuthTokenResult> {
   const state = generateRandomState()
   const verifier = generateCodeVerifier()
@@ -362,7 +309,7 @@ export async function runAuthorizationCodePkceFlow(options: {
   params.set('code_verifier', verifier)
   if (options.clientSecret) params.set('client_secret', options.clientSecret)
 
-  return postTokenRequest(options.tokenUrl, params, options.proxyUrl)
+  return postTokenRequest(options.tokenUrl, params)
 }
 
 export async function runImplicitFlow(options: {

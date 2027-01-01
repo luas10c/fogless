@@ -48,13 +48,11 @@ export function AuthTokenField({
 export function OAuth2SchemePanel({
   apiId,
   scope,
-  scheme,
-  proxyUrl
+  scheme
 }: {
   apiId: string
   scope: string
   scheme: NormalizedSecurityScheme
-  proxyUrl?: string
 }) {
   const { getCredentials, setCredentials } = useAuth()
   const cred = getCredentials(apiId, scheme.name, scope)
@@ -123,8 +121,7 @@ export function OAuth2SchemePanel({
           clientId,
           clientSecret: cred.clientSecret || undefined,
           redirectUri,
-          scopes,
-          proxyUrl
+          scopes
         })
       } else if (activeFlow === 'clientCredentials') {
         if (!flowDef.tokenUrl) {
@@ -134,8 +131,7 @@ export function OAuth2SchemePanel({
           tokenUrl: flowDef.tokenUrl,
           clientId,
           clientSecret: cred.clientSecret || undefined,
-          scopes,
-          proxyUrl
+          scopes
         })
       } else if (activeFlow === 'password') {
         if (!flowDef.tokenUrl) {
@@ -150,8 +146,7 @@ export function OAuth2SchemePanel({
           clientSecret: cred.clientSecret || undefined,
           username: username.trim(),
           password,
-          scopes,
-          proxyUrl
+          scopes
         })
       } else if (activeFlow === 'deviceAuthorization') {
         if (!flowDef.deviceAuthorizationUrl || !flowDef.tokenUrl) {
@@ -161,8 +156,7 @@ export function OAuth2SchemePanel({
           const started = await requestDeviceAuthorization({
             deviceAuthorizationUrl: flowDef.deviceAuthorizationUrl,
             clientId,
-            scopes,
-            proxyUrl
+            scopes
           })
           setDeviceInfo(started)
           setSuccess(`Enter code ${started.userCode} at ${started.verificationUri}, then click "Complete device login".`)
@@ -172,8 +166,7 @@ export function OAuth2SchemePanel({
         result = await requestDeviceToken({
           tokenUrl: flowDef.tokenUrl,
           clientId,
-          deviceCode: deviceInfo.deviceCode,
-          proxyUrl
+          deviceCode: deviceInfo.deviceCode
         })
         setDeviceInfo(null)
       } else {
