@@ -46,7 +46,7 @@ export interface MiddlewareContext {
 
 export type Middleware = (context: MiddlewareContext) => Promise<void> | void
 
-export interface FumadocsPluginOptions extends FumadocsOptions {
+export interface PluginOptions extends Options {
   adapter: OpenAPIAdapter
 }
 
@@ -57,29 +57,29 @@ function normalizePath(path: string | undefined, fallback: string): string {
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`
 }
 
-export type FumadocsTheme = ThemePreference
+export type Theme = ThemePreference
 
-export type FumadocsDocumentContent = Record<string, unknown>
+export type DocumentContent = Record<string, unknown>
 
-export interface FumadocsPlaygroundOptions {
+export interface PlaygroundOptions {
   enabled?: boolean
 }
 
-export interface FumadocsOptions {
+export interface Options {
   path?: string
   url?: string
-  content?: FumadocsDocumentContent
+  content?: DocumentContent
   sources?: ApiSourceInput[]
   title?: string
   description?: string
   logoUrl?: string
-  theme?: FumadocsTheme
+  theme?: Theme
   locale?: LocaleCode
   languages?: LanguageOption[]
   askAiUrl?: string
   githubUrl?: string
   cspNonce?: string | (() => string)
-  playground?: boolean | FumadocsPlaygroundOptions
+  playground?: boolean | PlaygroundOptions
   proxy?: boolean | ProxyOptions
   baseServerURL?: string
   /** Show the OpenAPI JSON/YAML download button (defaults to true). */
@@ -177,20 +177,20 @@ function warnRemovedPreset(preset: string | undefined): void {
   if (preset !== undefined && !presetWarningEmitted) {
     presetWarningEmitted = true
     console.warn(
-      `[unfog] The "preset" option ("${preset}") has been removed. Only "light", "dark", and "system" themes are supported.`
+      `[fogless] The "preset" option ("${preset}") has been removed. Only "light", "dark", and "system" themes are supported.`
     )
   }
 }
 
 function resolvePlaygroundEnabled(
-  playground: FumadocsOptions['playground']
+  playground: Options['playground']
 ): boolean {
   if (typeof playground === 'boolean') return playground
   return playground?.enabled ?? true
 }
 
 function resolveProxyOptions(
-  proxy: FumadocsOptions['proxy']
+  proxy: Options['proxy']
 ): ProxyOptions {
   if (typeof proxy === 'boolean') return { enabled: proxy }
   return { enabled: proxy?.enabled ?? true, ...proxy }
@@ -234,7 +234,7 @@ function buildHighlights(apis: NormalizedApiSpec[], baseServerURL?: string): {
   return { highlightedSnippets, highlightedResponses }
 }
 
-function resolveSources(options?: FumadocsOptions): ApiSourceInput[] {
+function resolveSources(options?: Options): ApiSourceInput[] {
   if (options?.sources && options.sources.length > 0) {
     return options.sources
   }
@@ -248,7 +248,7 @@ function resolveSources(options?: FumadocsOptions): ApiSourceInput[] {
 }
 
 export function createOpenAPIHandler(
-  options: FumadocsOptions = {}
+  options: Options = {}
 ): OpenAPIHandler {
   warnRemovedPreset(options.preset)
   const basePath = normalizePath(options.path, '/docs')
@@ -331,7 +331,7 @@ export function createOpenAPIHandler(
             : {})
         })
       } catch (err) {
-        console.error('[unfog] Feedback handler failed:', err)
+        console.error('[fogless] Feedback handler failed:', err)
         sendJson(response, 500, { error: 'Failed to submit feedback' })
       }
       return
@@ -444,7 +444,7 @@ export function createOpenAPIHandler(
 }
 
 export function createOpenAPIMiddleware(
-  options: FumadocsOptions = {}
+  options: Options = {}
 ): Middleware {
   const handler = createOpenAPIHandler(options)
 
@@ -477,7 +477,7 @@ export function createOpenAPIMiddleware(
   }
 }
 
-export function fumadocs(options: FumadocsPluginOptions): OpenAPIAdapter {
+export function fogless(options: PluginOptions): OpenAPIAdapter {
   const { adapter, ...rest } = options
   const basePath = normalizePath(rest.path, '/docs')
   const cleanBase = basePath.replace(/\/+$/, '') || '/'

@@ -1,4 +1,4 @@
-const OAUTH_MESSAGE_TYPE = 'unfog-oauth2-callback'
+const OAUTH_MESSAGE_TYPE = 'fogless-oauth2-callback'
 
 export interface OAuthTokenResult {
   accessToken: string

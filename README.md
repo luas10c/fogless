@@ -1,19 +1,19 @@
-# unfog
+# fogless
 
 React 19 SSR OpenAPI 3.0 / 3.1 / 3.2 documentation UI with interactive Playground, Environments, Request Chaining, OAuth2 (PKCE / Client Credentials / Implicit / Password / Device Code), API Graph, live Theme Builder, i18n, and adapters for Express and Hyperin.
 
 ## Installation
 
 ```bash
-npm install unfog
+npm install fogless
 ```
 
 ## Quick Start (Express)
 
 ```ts
 import express from 'express'
-import { createOpenAPIMiddleware } from 'unfog'
-import { expressAdapter } from 'unfog/adapters/express'
+import { createOpenAPIMiddleware } from 'fogless'
+import { expressAdapter } from 'fogless/adapters/express'
 
 const app = express()
 
@@ -36,12 +36,12 @@ app.use(
 
 ## Exports
 
-- `unfog` — middleware, proxy, SSR renderer, normalizer, and types
-- `unfog/adapters` — adapter index
-- `unfog/adapters/express` — Express adapter
-- `unfog/adapters/hyperin` — Hyperin adapter
-- `unfog/styles.css` — compiled stylesheet
-- `unfog/tokens.css` — design tokens
+- `fogless` — middleware, proxy, SSR renderer, normalizer, and types
+- `fogless/adapters` — adapter index
+- `fogless/adapters/express` — Express adapter
+- `fogless/adapters/hyperin` — Hyperin adapter
+- `fogless/styles.css` — compiled stylesheet
+- `fogless/tokens.css` — design tokens
 
 ## Key Options
 
