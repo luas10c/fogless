@@ -36,7 +36,7 @@ app.use(
 
 ## Exports
 
-- `fogless` — middleware, proxy, SSR renderer, normalizer, and types
+- `fogless` — middleware, HTML renderer, normalizer, and types
 - `fogless/adapters` — adapter index
 - `fogless/adapters/express` — Express adapter
 - `fogless/adapters/hyperin` — Hyperin adapter
@@ -55,7 +55,6 @@ app.use(
 | `collapsibleGroups` | `true` | Allow collapsing tag/webhook/model groups |
 | `themeBuilder` | `false` | Enable live Theme Builder panel |
 | `playground` | `true` | Enable interactive Playground modal |
-| `proxy` | `{ enabled: true }` | Server-side SSRF-safe proxy (`allowPrivateNetworks`, `allowedOrigins`, `allowedHosts`, `maxResponseBytes`) |
 | `feedback` | — | Backend handler mounted at `POST <basePath>/__feedback` receiving `{ body: { hint, content } }` |
 
 ## License
