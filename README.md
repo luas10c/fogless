@@ -1,6 +1,6 @@
 # fogless
 
-React 19 SSR OpenAPI 3.0 / 3.1 / 3.2 documentation UI with interactive Playground, Environments, Request Chaining, OAuth2 (PKCE / Client Credentials / Implicit / Password / Device Code), API Graph, live Theme Builder, i18n, and adapters for Express and Hyperin.
+React 19 SSR OpenAPI 3.0 / 3.1 / 3.2 documentation UI with interactive Playground, Environments, Request Chaining, OAuth2 (PKCE / Client Credentials / Implicit / Password / Device Code), live Theme Builder, i18n, and adapters for Express and Hyperin.
 
 ## Installation
 
