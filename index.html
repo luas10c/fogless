@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenAPI UI — Dev</title>
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/Geist-Variable.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/JetBrainsMono-Variable.woff2" crossorigin />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement
+          var s = localStorage.getItem('theme')
+          var p = s || 'system'
+          var d = p === 'dark' || (p === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          root.classList.toggle('dark', Boolean(d))
+          var raw = localStorage.getItem('openapi-settings')
+          var cfg = raw ? JSON.parse(raw) : null
+          root.dataset.density = cfg && cfg.density === 'compact' ? 'compact' : 'comfortable'
+          root.dataset.codeWrap = cfg && cfg.codeWrap ? 'true' : 'false'
+        } catch (e) {}
+      })()
+    </script>
+    <link rel="stylesheet" href="/src/assets/styles/base.css" />
+  </head>
+  <body>
+    <div id="openapi-root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
