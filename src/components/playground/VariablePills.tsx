@@ -173,16 +173,13 @@ export function VariableInput({
   const effectiveInputType = isPasswordField && !hasVars && !revealed ? 'password' : 'text'
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5">
-      <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch">
+      <div className="relative flex min-w-0 flex-1 items-center self-stretch overflow-hidden">
         {showOverlay && parts
           ? (
               <div
                 aria-hidden={focused}
-                className={cn(
-                  'flex w-full items-center overflow-hidden font-mono text-[13px] leading-none whitespace-pre',
-                  focused ? 'pointer-events-none' : 'pointer-events-auto z-10'
-                )}
+                className="pointer-events-none z-10 flex w-full items-center overflow-hidden font-mono text-[13px] leading-none whitespace-pre"
               >
                 {parts.map((part, idx) => {
                   const match = VAR_TOKEN_EXTRACT_RE.exec(part)
@@ -221,9 +218,9 @@ export function VariableInput({
           className={cn(
             'min-w-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-none outline-none placeholder:text-(--req-placeholder)',
             showOverlay
-              ? 'absolute inset-0 w-full text-transparent caret-(--req-fg)'
+              ? 'absolute inset-0 size-full text-transparent caret-(--req-fg)'
               : cn(
-                  'flex-1',
+                  'h-full flex-1',
                   showActive ? 'text-(--req-fg)' : 'text-(--req-fg-muted)'
                 )
           )}
