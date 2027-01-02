@@ -506,6 +506,10 @@ export function fogless(options: PluginOptions): OpenAPIAdapter {
 
   adapter.registerRoute(cleanBase, handler)
   adapter.registerRoute(`${cleanBase}/*`, handler)
+  if (rest.feedback) {
+    const feedbackPath = cleanBase === '/' ? '/__feedback' : `${cleanBase}/__feedback`
+    adapter.registerPostRoute?.(feedbackPath, handler)
+  }
 
   return adapter
 }
