@@ -7,6 +7,18 @@ import type { NormalizedOperation } from '../../types'
 import { RepeatableGroup } from '../RepeatableGroup'
 import { Scrollable } from '../primitives/Scrollable'
 import { Select } from '../Select'
+import { Switch } from '../primitives/Switch'
+
+const STATUS_LABELS: Record<number, string> = {
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  408: 'Request Timeout',
+  429: 'Too Many Requests',
+  500: 'Internal Server Error',
+  502: 'Bad Gateway',
+  503: 'Service Unavailable',
+  504: 'Gateway Timeout'
+}
 
 function ChainRuleRow({
   rule,
@@ -20,6 +32,12 @@ function ChainRuleRow({
   const { history } = useEnvironments()
   const [nameDraft, setNameDraft] = useState(rule.variableName)
   const [pathDraft, setPathDraft] = useState(rule.path)
+  const retryEnabled = rule.retryEnabled !== false
+  const retryStatuses = rule.retryOnStatus ?? [401]
+  const [customStatus, setCustomStatus] = useState('')
+  const setRetryStatuses = (next: number[]) =>
+    onCommit({ retryOnStatus: Array.from(new Set(next)).sort((x, y) => x - y) })
+  const statusOptions = Array.from(new Set(retryStatuses)).sort((x, y) => x - y)
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [dropdownRect, setDropdownRect] = useState<{
     top: number
@@ -291,6 +309,78 @@ function ChainRuleRow({
               </div>
             )}
       </div>
+
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <Switch.Root
+          checked={retryEnabled}
+          onCheckedChange={(checked) => onCommit({ retryEnabled: checked })}
+        >
+          <Switch.Control aria-label="Enable auto-retry">
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Label className="text-xs text-muted">Auto-retry</Switch.Label>
+        </Switch.Root>
+      </div>
+
+      {retryEnabled
+        ? (
+            <div className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-start gap-2">
+              <span className="pt-1.5 text-xs text-muted">Retry on</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Select.Root value="statusCode" onValueChange={() => {}}>
+                  <Select.Trigger aria-label="Retry condition" className="h-8 w-28 font-mono text-xs">
+                    <Select.Value fallbackLabel="statusCode" />
+                  </Select.Trigger>
+                  <Select.Content align="start">
+                    <Select.Item value="statusCode" label="statusCode">statusCode</Select.Item>
+                  </Select.Content>
+                </Select.Root>
+                {statusOptions.map((code) => {
+                  const active = retryStatuses.includes(code)
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      aria-pressed={active}
+                      title={STATUS_LABELS[code]}
+                      onClick={() => setRetryStatuses(
+                        active ? retryStatuses.filter((c) => c !== code) : [...retryStatuses, code]
+                      )}
+                      className={`h-7 cursor-pointer rounded-md border px-2 font-mono text-xs transition-colors ${
+                        active
+                          ? 'border-primary bg-accent-soft text-primary'
+                          : 'border-border bg-card-elevated text-muted hover:text-foreground'
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  )
+                })}
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={customStatus}
+                  onChange={(e) => setCustomStatus(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return
+                    e.preventDefault()
+                    const code = Number(customStatus)
+                    if (code >= 100 && code <= 599 && !retryStatuses.includes(code)) {
+                      setRetryStatuses([...retryStatuses, code])
+                    }
+                    setCustomStatus('')
+                  }}
+                  placeholder="+ code"
+                  aria-label="Add custom status code"
+                  className="h-7 w-20 rounded-md border border-dashed border-border bg-card-elevated px-2 font-mono text-xs text-foreground outline-none focus-visible:border-primary"
+                />
+                {retryStatuses.length === 0
+                  ? <span className="text-xs text-muted">never retries</span>
+                  : null}
+              </div>
+            </div>
+          )
+        : null}
     </div>
   )
 }
