@@ -2,15 +2,18 @@ name: Node.js CI
 
 on:
   push:
-    branches:
-      - main
+    branches: ['main', 'dev']
 
-permissions:
-  id-token: write
-  contents: read
+  pull_request:
+    branches: ['main', 'dev']
 
 jobs:
   build:
+    if: >-
+      github.event_name == 'push' ||
+      github.base_ref != 'main' ||
+      github.head_ref != 'dev' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:
@@ -21,5 +24,6 @@ jobs:
           node-version: 26.x
           cache: "npm"
       - run: npm ci
-      - run: npm run build --if-present
+      - run: npm run lint
       - run: npm run test:ci
+      - run: npm run build --if-present
