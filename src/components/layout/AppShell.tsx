@@ -1,5 +1,4 @@
-import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { cn } from '#/lib/cn'
 import { Drawer } from '../primitives/Drawer'
 import { Scrollable } from '../primitives/Scrollable'
@@ -48,27 +47,23 @@ export function AppShell({
   topbar,
   children
 }: AppShellProps) {
-  const [sidebarWidth, setSidebarWidth] = useState<number>(MIN_SIDEBAR_WIDTH)
-  const [viewportWidth, setViewportWidth] = useState<number>(1440)
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    (typeof window === 'undefined' ? 1440 : window.innerWidth))
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => loadSidebarWidth())
   const [isResizing, setIsResizing] = useState(false)
-  const hasHydratedWidthRef = useRef(false)
 
   const maxWidth = getSafeMaxWidth(viewportWidth)
   const effectiveWidth = clampSidebarWidth(sidebarWidth, viewportWidth)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const vw = window.innerWidth
-    setViewportWidth(vw)
-    setSidebarWidth(clampSidebarWidth(loadSidebarWidth(), vw))
-    hasHydratedWidthRef.current = true
     const handleResize = () => setViewportWidth(window.innerWidth)
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !hasHydratedWidthRef.current) return
+    if (typeof window === 'undefined') return
     try {
       window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(sidebarWidth))
     } catch {
@@ -135,14 +130,12 @@ export function AppShell({
 
   return (
     <div className="flex h-svh overflow-hidden bg-sidebar text-foreground">
-      <motion.aside
-        initial={false}
-        animate={{ width: sidebarCollapsed ? 0 : effectiveWidth }}
-        transition={{ duration: isResizing ? 0 : 0.2, ease: 'easeOut' }}
+      <aside
+        style={{ width: sidebarCollapsed ? 0 : effectiveWidth }}
         className="hidden h-full shrink-0 overflow-hidden lg:block"
       >
         <div className="h-full" style={{ width: effectiveWidth }}>{sidebar}</div>
-      </motion.aside>
+      </aside>
 
       {!sidebarCollapsed
         ? (

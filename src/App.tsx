@@ -34,6 +34,7 @@ import type {
 } from './types'
 
 const LOCALE_STORAGE_KEY = 'locale'
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sidebar-collapsed'
 
 export function createAppRouter(config: SerializedAppConfig) {
   return createOpenApiRouter(config, () => (
@@ -87,7 +88,23 @@ function AppInner({ config }: { config: SerializedAppConfig }) {
     return config.initialLocale
   })
   const i18n = useMemo(() => createI18nInstance(locale), [locale])
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(sidebarCollapsed))
+    } catch {
+      return
+    }
+  }, [sidebarCollapsed])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const searchTriggerRef = useRef<HTMLButtonElement>(null)
   const searchFocusTimerRef = useRef<number | null>(null)
