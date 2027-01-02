@@ -11,10 +11,10 @@ import { cn } from '#/lib/cn'
 import { Separator } from '../primitives/Separator'
 import { Textarea } from '../primitives/Textarea'
 
-export type FeedbackHint = 'good' | 'bad'
+export type FeedbackSentiment = 'good' | 'bad'
 
 export interface FeedbackPayload {
-  hint: FeedbackHint
+  sentiment: FeedbackSentiment
   content: string
 }
 
@@ -85,7 +85,7 @@ export function Feedback({
     error: t('feedbackError', DEFAULT_LABELS.error),
     lastUpdatedOn: t('lastUpdatedOn', DEFAULT_LABELS.lastUpdatedOn)
   }
-  const [opinion, setOpinion] = useState<FeedbackHint | null>(null)
+  const [opinion, setOpinion] = useState<FeedbackSentiment | null>(null)
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [status, setStatus] = useState<'idle' | 'optimistic' | 'success' | 'error'>('idle')
@@ -109,7 +109,7 @@ export function Feedback({
         throw new Error('Feedback endpoint is not configured')
       }
       const payload: FeedbackPayload = {
-        hint: opinion,
+        sentiment: opinion,
         content: message.trim()
       }
       const result = await onSubmit(payload)

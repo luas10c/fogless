@@ -252,16 +252,25 @@ export function OverviewPage({
 
       <Feedback
         url={feedbackUrl}
-        onSubmit={async ({ hint, content }) => {
+        onSubmit={async ({ sentiment, content }) => {
           const res = await fetch(feedbackUrl!, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ hint, content })
+            body: JSON.stringify({ sentiment, content })
           })
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`)
+          const text = await res.text()
+          let data: { githubUrl?: string, error?: string, message?: string } | null
+          try {
+            data = text
+              ? (JSON.parse(text) as { githubUrl?: string, error?: string, message?: string })
+              : null
+          } catch {
+            data = null
           }
-          const data = await res.json().catch(() => null) as { githubUrl?: string } | null
+          if (!res.ok) {
+            const detail = data?.error || data?.message || text.trim()
+            throw new Error(detail ? `HTTP ${res.status}: ${detail}` : `HTTP ${res.status}`)
+          }
           return data?.githubUrl ? { githubUrl: data.githubUrl } : undefined
         }}
       />

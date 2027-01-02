@@ -26,8 +26,8 @@ app.use(
     showModels: true,
     showDownloadButton: true,
     themeBuilder: false,
-    feedback({ body }) {
-      console.log(body.hint, body.content)
+    feedback({ request }) {
+      console.log(request.body.sentiment, request.body.content)
       return { githubUrl: 'https://github.com/org/repo/issues' }
     }
   })
@@ -55,7 +55,7 @@ app.use(
 | `collapsibleGroups` | `true` | Allow collapsing tag/webhook/model groups |
 | `themeBuilder` | `false` | Enable live Theme Builder panel |
 | `playground` | `true` | Enable interactive Playground modal |
-| `feedback` | — | Backend handler mounted at `POST <basePath>/__feedback` receiving `{ body: { hint, content } }` |
+| `feedback` | — | Backend handler mounted at `POST <basePath>/__feedback` receiving `{ request, response }` with `request.body` as `{ sentiment, content }` |
 
 ## License
 

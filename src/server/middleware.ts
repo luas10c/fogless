@@ -87,7 +87,7 @@ export interface Options {
   themeBuilder?: boolean
   /** Show the global Models / Schemas section in the sidebar (defaults to true). */
   showModels?: boolean
-  /** Backend handler invoked on POST `<basePath>/__feedback` with `{ body: { hint, content, url } }`. */
+  /** Backend handler invoked on POST `<basePath>/__feedback` with `{ request, response }` where `request.body` is `{ sentiment, content }`. */
   feedback?: FeedbackHandler
   /** Custom stylesheet URL injected after the base theme CSS (e.g. `/theme.css`). */
   cssUrl?: string
@@ -99,16 +99,15 @@ export interface Options {
   preset?: string
 }
 
-export type FeedbackHint = 'good' | 'bad'
+export type FeedbackSentiment = 'good' | 'bad'
 
 export interface FeedbackBody {
-  hint: FeedbackHint
+  sentiment: FeedbackSentiment
   content: string
 }
 
 export interface FeedbackContext {
-  body: FeedbackBody
-  request: OpenAPIRequest
+  request: Omit<OpenAPIRequest, 'body'> & { body: FeedbackBody }
   response: OpenAPIResponse
 }
 
@@ -164,7 +163,7 @@ async function readFeedbackPayload(request: OpenAPIRequest): Promise<unknown> {
 function isFeedbackBody(value: unknown): value is FeedbackBody {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const obj = value as Record<string, unknown>
-  if (obj.hint !== 'good' && obj.hint !== 'bad') return false
+  if (obj.sentiment !== 'good' && obj.sentiment !== 'bad') return false
   if (typeof obj.content !== 'string') return false
   return true
 }
@@ -297,27 +296,64 @@ export function createOpenAPIHandler(
         return
       }
       if (!isFeedbackBody(parsed)) {
-        sendJson(response, 400, { error: 'Expected { hint: "good" | "bad", content: string }' })
+        sendJson(response, 400, { error: 'Expected { sentiment: "good" | "bad", content: string }' })
         return
       }
+      let responseSent = false
+      let responseStatus = 200
+      const trackedResponse: OpenAPIResponse = {
+        setHeader(name, value) {
+          response.setHeader(name, value)
+        },
+        status(code) {
+          responseStatus = code
+          response.status(code)
+        },
+        send(body) {
+          responseSent = true
+          response.send(body)
+        },
+        html(body) {
+          responseSent = true
+          response.html(body)
+        }
+      }
       try {
+        const feedbackBody: FeedbackBody = {
+          sentiment: parsed.sentiment,
+          content: parsed.content
+        }
         const result = await options.feedback({
-          body: {
-            hint: parsed.hint,
-            content: parsed.content
+          request: {
+            ...request,
+            body: feedbackBody
           },
-          request,
-          response
+          response: trackedResponse
         })
-        sendJson(response, 200, {
-          ok: true,
-          ...(result && typeof result.githubUrl === 'string'
-            ? { githubUrl: result.githubUrl }
-            : {})
-        })
+        if (!responseSent) {
+          if (responseStatus >= 400) {
+            sendJson(response, responseStatus, {
+              ok: false,
+              error: 'Failed to submit feedback'
+            })
+          } else {
+            sendJson(response, responseStatus, {
+              ok: true,
+              ...(result && typeof result.githubUrl === 'string'
+                ? { githubUrl: result.githubUrl }
+                : {})
+            })
+          }
+        }
       } catch (err) {
         console.error('[fogless] Feedback handler failed:', err)
-        sendJson(response, 500, { error: 'Failed to submit feedback' })
+        if (!responseSent) {
+          sendJson(response, 500, {
+            error: err instanceof Error && err.message
+              ? err.message
+              : 'Failed to submit feedback'
+          })
+        }
       }
       return
     }
