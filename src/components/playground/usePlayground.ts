@@ -27,6 +27,8 @@ export interface AuthState {
 
 export interface UsePlaygroundOptions {
   interpolate?: (input: string) => string
+  /** Called on an error status; return a fresh interpolator to retry once, or null to give up. */
+  onChainRetry?: (ctx: { status: number, attempt: number, referenced: string, signal: AbortSignal }) => Promise<((input: string) => string) | null>
   onRecordHistory?: (entry: {
     apiId: string
     operationId: string
@@ -44,6 +46,60 @@ export interface UsePlaygroundOptions {
     responseHeaders?: Array<[string, string]>
     responsePreview: string
   }) => void
+}
+
+export function computeDefaults(operation: NormalizedOperation, servers: NormalizedApiSpec['servers']) {
+  const initialPath: Record<string, string> = {}
+  const initialQuery: Record<string, string> = {}
+  const initialHeader: Record<string, string> = {}
+  const initialCookie: Record<string, string> = {}
+
+  for (const p of operation.parameters) {
+    const ex = p.example ?? buildExample(p.schema)
+    const val = p.required && ex !== null && ex !== undefined ? String(ex) : ''
+    if (p.in === 'path') initialPath[p.name] = val
+    else if (p.in === 'query' || p.in === 'querystring') initialQuery[p.name] = val
+    else if (p.in === 'header') initialHeader[p.name] = val
+    else if (p.in === 'cookie') initialCookie[p.name] = val
+  }
+
+  const firstMedia = operation.requestBody?.content[0]
+  const defaultContentType = firstMedia?.contentType ?? 'application/json'
+  let defaultBodyText = ''
+  let defaultFormFields: Array<{ key: string, value: string }> = [{ key: '', value: '' }]
+  if (firstMedia) {
+    const ex = firstMedia.example ?? buildExample(firstMedia.schema)
+    defaultBodyText = ex !== undefined && ex !== null ? JSON.stringify(ex, null, 2) : ''
+    if (ex && typeof ex === 'object' && !Array.isArray(ex)) {
+      const entries = Object.entries(ex as Record<string, unknown>).map(([key, value]) => ({
+        key,
+        value:
+          value === null || value === undefined
+            ? ''
+            : typeof value === 'object'
+              ? JSON.stringify(value)
+              : String(value)
+      }))
+      defaultFormFields = entries.length > 0 ? entries : [{ key: '', value: '' }]
+    }
+  }
+
+  const initialServer = servers[0]
+  const initialVars: Record<string, string> = {}
+  for (const v of initialServer?.variables ?? []) {
+    initialVars[v.name] = v.default
+  }
+
+  return {
+    initialPath,
+    initialQuery,
+    initialHeader,
+    initialCookie,
+    defaultContentType,
+    defaultBodyText,
+    defaultFormFields,
+    initialVars
+  }
 }
 
 export function usePlayground(
@@ -85,59 +141,7 @@ export function usePlayground(
   const [response, setResponse] = useState<PlaygroundResponse | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  const buildDefaults = () => {
-    const initialPath: Record<string, string> = {}
-    const initialQuery: Record<string, string> = {}
-    const initialHeader: Record<string, string> = {}
-    const initialCookie: Record<string, string> = {}
-
-    for (const p of operation.parameters) {
-      const ex = p.example ?? buildExample(p.schema)
-      const val = p.required && ex !== null && ex !== undefined ? String(ex) : ''
-      if (p.in === 'path') initialPath[p.name] = val
-      else if (p.in === 'query' || p.in === 'querystring') initialQuery[p.name] = val
-      else if (p.in === 'header') initialHeader[p.name] = val
-      else if (p.in === 'cookie') initialCookie[p.name] = val
-    }
-
-    const firstMedia = operation.requestBody?.content[0]
-    const defaultContentType = firstMedia?.contentType ?? 'application/json'
-    let defaultBodyText = ''
-    let defaultFormFields: Array<{ key: string, value: string }> = [{ key: '', value: '' }]
-    if (firstMedia) {
-      const ex = firstMedia.example ?? buildExample(firstMedia.schema)
-      defaultBodyText = ex !== undefined && ex !== null ? JSON.stringify(ex, null, 2) : ''
-      if (ex && typeof ex === 'object' && !Array.isArray(ex)) {
-        const entries = Object.entries(ex as Record<string, unknown>).map(([key, value]) => ({
-          key,
-          value:
-            value === null || value === undefined
-              ? ''
-              : typeof value === 'object'
-                ? JSON.stringify(value)
-                : String(value)
-        }))
-        defaultFormFields = entries.length > 0 ? entries : [{ key: '', value: '' }]
-      }
-    }
-
-    const initialServer = servers[0]
-    const initialVars: Record<string, string> = {}
-    for (const v of initialServer?.variables ?? []) {
-      initialVars[v.name] = v.default
-    }
-
-    return {
-      initialPath,
-      initialQuery,
-      initialHeader,
-      initialCookie,
-      defaultContentType,
-      defaultBodyText,
-      defaultFormFields,
-      initialVars
-    }
-  }
+  const buildDefaults = () => computeDefaults(operation, servers)
 
   useEffect(() => {
     const defaults = buildDefaults()
@@ -278,37 +282,39 @@ export function usePlayground(
   const resolvedServerUrl = resolveServerUrl(activeServer, serverVars)
 
   const interp = options?.interpolate ?? ((s: string) => s)
-  const mapRecord = (rec: Record<string, string>) => {
-    const out: Record<string, string> = {}
-    for (const [k, v] of Object.entries(rec)) out[k] = interp(v)
-    return out
-  }
-
   const apiKeyScheme = api.securitySchemes.find((s) => s.type === 'apiKey')
-  const built = buildRequest({
-    method: operation.method,
-    path: operation.path,
-    serverUrl: interp(resolvedServerUrl),
-    serverVariables: mapRecord(serverVars),
-    parameters: operation.parameters,
-    pathValues: mapRecord(pathValues),
-    queryValues: mapRecord(queryValues),
-    headerValues: mapRecord(headerValues),
-    cookieValues: mapRecord(cookieValues),
-    contentType,
-    bodyText: interp(bodyText),
-    formFields: formFields.map((f) => ({ key: interp(f.key), value: interp(f.value) })),
-    fileFields,
-    auth: {
-      bearerToken: interp(auth.bearerToken),
-      basicUsername: interp(auth.basicUsername),
-      basicPassword: interp(auth.basicPassword),
-      apiKeyName: auth.apiKeyName || apiKeyScheme?.paramName || 'X-API-Key',
-      apiKeyIn: auth.apiKeyIn || apiKeyScheme?.in || 'header',
-      apiKeyValue: interp(auth.apiKeyValue),
-      oauthToken: interp(auth.oauthToken)
+  const buildWith = (interp: (s: string) => string) => {
+    const mapRecord = (rec: Record<string, string>) => {
+      const out: Record<string, string> = {}
+      for (const [k, v] of Object.entries(rec)) out[k] = interp(v)
+      return out
     }
-  })
+    return buildRequest({
+      method: operation.method,
+      path: operation.path,
+      serverUrl: interp(resolvedServerUrl),
+      serverVariables: mapRecord(serverVars),
+      parameters: operation.parameters,
+      pathValues: mapRecord(pathValues),
+      queryValues: mapRecord(queryValues),
+      headerValues: mapRecord(headerValues),
+      cookieValues: mapRecord(cookieValues),
+      contentType,
+      bodyText: interp(bodyText),
+      formFields: formFields.map((f) => ({ key: interp(f.key), value: interp(f.value) })),
+      fileFields,
+      auth: {
+        bearerToken: interp(auth.bearerToken),
+        basicUsername: interp(auth.basicUsername),
+        basicPassword: interp(auth.basicPassword),
+        apiKeyName: auth.apiKeyName || apiKeyScheme?.paramName || 'X-API-Key',
+        apiKeyIn: auth.apiKeyIn || apiKeyScheme?.in || 'header',
+        apiKeyValue: interp(auth.apiKeyValue),
+        oauthToken: interp(auth.oauthToken)
+      }
+    })
+  }
+  const built = buildWith(interp)
 
   const allFieldErrors = validateParameters(operation.parameters, {
     path: pathValues,
@@ -356,12 +362,45 @@ export function usePlayground(
     const start = performance.now()
 
     try {
-      const res = await fetch(built.url, {
-        method: built.method,
-        headers: built.headers,
-        body: built.body,
+      let sent = built
+      let res = await fetch(sent.url, {
+        method: sent.method,
+        headers: sent.headers,
+        body: sent.body,
         signal: controller.signal
       })
+      if (options?.onChainRetry) {
+        const referenced = JSON.stringify({
+          pathValues,
+          queryValues,
+          headerValues,
+          cookieValues,
+          bodyText,
+          formFields,
+          auth,
+          serverVars
+        })
+        for (let attempt = 1; !res.ok; attempt++) {
+          const freshInterp = await options.onChainRetry({
+            status: res.status,
+            attempt,
+            referenced,
+            signal: controller.signal
+          })
+          if (!freshInterp) break
+          const retry = buildWith(freshInterp)
+          if (retry.missingRequired.length > 0) break
+          await res.body?.cancel().catch(() => {})
+          sent = retry
+          res = await fetch(sent.url, {
+            method: sent.method,
+            headers: sent.headers,
+            body: sent.body,
+            signal: controller.signal
+          })
+        }
+      }
+
       const headers: Array<[string, string]> = []
       res.headers.forEach((value, key) => headers.push([key, value]))
       const status = res.status
@@ -429,13 +468,13 @@ export function usePlayground(
         operationSummary: operation.summary,
         method: operation.method,
         path: operation.path,
-        url: built.url,
+        url: sent.url,
         status,
         statusText,
         durationMs,
         sizeBytes,
-        requestHeaders: built.headers,
-        requestBody: built.rawBody ?? '',
+        requestHeaders: sent.headers,
+        requestBody: sent.rawBody ?? '',
         responseHeaders: headers,
         responsePreview: formatted.slice(0, 4000)
       })

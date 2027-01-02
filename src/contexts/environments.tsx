@@ -12,6 +12,17 @@ export interface ResponseExtractionRule {
   variableName: string
   source: 'body' | 'header' | 'cookie' | 'raw'
   path: string
+  /** Enables automatic retry for this rule (defaults to true). */
+  retryEnabled?: boolean
+  /** Response statuses of dependent requests that re-run this rule's request and retry. Defaults to [401]; empty disables. */
+  retryOnStatus?: number[]
+  /** 'refresh' re-runs this rule's request before retrying (default); 'resend' only retries the failing request. */
+  retryAction?: 'refresh' | 'resend'
+  /** Max retry attempts for the failing request (default 1). */
+  retryMaxAttempts?: number
+  retryBackoff?: 'fixed' | 'exponential'
+  /** Base delay before each retry, in ms (default 0). */
+  retryDelayMs?: number
 }
 
 export interface EnvironmentVariable {

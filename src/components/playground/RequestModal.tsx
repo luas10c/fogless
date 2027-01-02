@@ -21,6 +21,7 @@ import { CodePanel } from './CodePanel'
 import { Dropdown } from './Dropdown'
 import { ParametersSection } from './ParametersSection'
 import { ResponsePanel } from './ResponsePanel'
+import { retryChainOnStatus } from './chain-retry'
 import { SendButton } from './SendButton'
 import { UrlBar } from './UrlBar'
 import { resolveServerUrl } from './build-request'
@@ -72,9 +73,21 @@ export function RequestModal({
   onOpenHistory,
   onOpenAuthorize
 }: RequestModalProps) {
-  const { interpolate, addHistoryEntry, activeEnv } = useEnvironments()
+  const { interpolate, addHistoryEntry, activeEnv, extractionRules, upsertVariable } = useEnvironments()
   const playgroundOptions = ({
     interpolate,
+    onChainRetry: ({ status, attempt, referenced, signal }: { status: number, attempt: number, referenced: string, signal: AbortSignal }) =>
+      retryChainOnStatus({
+        api,
+        currentOperationId: operation.id,
+        referenced,
+        status,
+        attempt,
+        rules: extractionRules,
+        variables: activeEnv.variables,
+        upsertVariable,
+        signal
+      }),
     onRecordHistory: addHistoryEntry
   })
   const pg = usePlayground(api, operation, messages.networkError, playgroundOptions)
