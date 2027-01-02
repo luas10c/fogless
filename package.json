@@ -1,6 +1,6 @@
 {
   "name": "fogless",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "⚡ Fast, modern OpenAPI documentation with an interactive API playground.",
   "type": "module",
   "exports": {
